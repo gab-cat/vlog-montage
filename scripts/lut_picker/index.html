@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick a look</title>
+<style>
+  :root {
+    --bg: #141414; --panel: #1b1b1b; --line: #2d2d2d; --hover: #232323; --press: #2a2a2a;
+    --fg: #ececec; --muted: #a0a0a0; --gold: #f8cb45; --err: #ff9c8f; --r: 7px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100vh; }
+  .stage { display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 16px; min-width: 0; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .sub { margin: 2px 0 0; }
+  .view { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .frame { position: relative; background: #000; border: 1px solid var(--line); border-radius: var(--r);
+    overflow: hidden; touch-action: none; }
+  canvas#main { position: relative; display: block; width: 100%; height: 100%; }
+  #video { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bar { position: absolute; left: 0; right: 0; height: 12.8%; background: #000; pointer-events: none; transition: opacity .2s; }
+  .bar.top { top: 0; } .bar.bottom { bottom: 0; }
+  .frame:not(.bars) .bar { opacity: 0; }
+  .split { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--fg); display: none; cursor: ew-resize; }
+  .split::after { content: ""; position: absolute; left: -15px; top: 0; bottom: 0; width: 28px; }
+  .frame.compare .split { display: block; }
+  .tag { position: absolute; top: 10px; padding: 2px 8px; border-radius: 5px; background: rgb(0 0 0 / 62%);
+    font-size: 12px; display: none; pointer-events: none; white-space: nowrap; }
+  .tag.left { left: 10px; } .tag.right { right: 10px; }
+  .frame.compare .tag { display: block; }
+
+  .controls { display: flex; align-items: center; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+    transition: background .12s, border-color .12s, transform .08s; }
+  .btn:hover { background: var(--hover); border-color: #3a3a3a; }
+  .btn:active { background: var(--press); transform: scale(.97); }
+  .btn[aria-pressed="true"] { border-color: var(--gold); }
+  .btn svg { width: 14px; height: 14px; fill: currentColor; }
+  input[type=range] { accent-color: var(--gold); }
+  #scrub { flex: 1; }
+  .time { font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
+  .keys { margin: 0; color: var(--muted); font-size: 12px; }
+
+  aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+  .block { padding: 16px 16px 0; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; }
+  select, input[type=search] { width: 100%; height: 34px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--bg); transition: border-color .12s; }
+  select:hover, input[type=search]:hover { border-color: #3a3a3a; }
+  #strength { width: 100%; }
+  .note { margin: 6px 0 0; font-size: 13px; }
+  .list { flex: 1; overflow-y: auto; padding: 8px 8px 16px; margin-top: 12px; border-top: 1px solid var(--line); }
+  .group { margin-top: 10px; }
+  .group h3 { font-size: 13px; font-weight: 600; margin: 6px 8px 2px; }
+  .group p { margin: 0 8px 6px; font-size: 12px; color: var(--muted); }
+  .look { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 6px;
+    border: 1px solid transparent; background: none; cursor: pointer; text-align: left;
+    transition: background .12s, border-color .12s, transform .08s;
+    animation: rise .3s ease both; animation-delay: calc(min(var(--i, 0), 24) * 14ms); }
+  .look:hover { background: var(--hover); }
+  .look:active { background: var(--press); transform: scale(.99); }
+  .look[aria-selected="true"] { border-color: var(--gold); background: var(--hover); }
+  .look canvas { width: 96px; height: 54px; border-radius: 4px; flex: none; background: #262626; }
+  .look canvas.loading { background: linear-gradient(90deg, #232323 0%, #2f2f2f 50%, #232323 100%);
+    background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  .look .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .look .saved { font-size: 12px; color: var(--gold); }
+  .empty { padding: 16px 8px; }
+
+  footer { padding: 14px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .picked { font-weight: 600; }
+  .primary { height: 38px; border-radius: 6px; border: 1px solid var(--gold); background: var(--gold); color: #1a1500;
+    font-weight: 600; cursor: pointer; transition: filter .12s, transform .08s, opacity .12s; }
+  .primary:hover { filter: brightness(1.06); }
+  .primary:active { transform: scale(.98); }
+  .primary:disabled { opacity: .6; cursor: progress; }
+  .status { margin: 0; min-height: 20px; font-size: 13px; }
+  .status.err { color: var(--err); }
+  .status.ok { animation: rise .25s ease both; }
+
+  .stage > *, aside > * { animation: rise .35s ease both; }
+  .stage > :nth-child(2) { animation-delay: 40ms; } .stage > :nth-child(3) { animation-delay: 80ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <header>
+      <h1>Pick a look</h1>
+      <p class="sub" id="clipName">Loading the clip…</p>
+    </header>
+    <div class="view" id="view">
+      <div class="frame bars" id="frame">
+        <video id="video" src="/clip.mp4" muted loop playsinline autoplay preload="auto"></video>
+        <canvas id="main" width="1920" height="1080" aria-label="Preview with the selected look"></canvas>
+        <div class="bar top"></div><div class="bar bottom"></div>
+        <div class="split" id="split" role="slider" aria-label="Compare divider" tabindex="0"></div>
+        <span class="tag left">Camera LUT only</span><span class="tag right" id="tagRight">With the look</span>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="play" aria-label="Pause">
+        <svg viewBox="0 0 16 16" id="playIcon"><rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/></svg>
+        <span id="playText">Pause</span>
+      </button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the clip">
+      <span class="time" id="time">0:00 / 0:00</span>
+      <button class="btn" id="compare" aria-pressed="false">Compare</button>
+      <button class="btn" id="bars" aria-pressed="true">Letterbox</button>
+    </div>
+    <p class="keys">Up and down arrows switch looks. Space plays or pauses. C turns compare on or off.</p>
+  </main>
+
+  <aside>
+    <div class="block">
+      <h2><label for="camera">Camera LUT</label></h2>
+      <select id="camera"></select>
+    </div>
+    <div class="block">
+      <div class="row"><h2><label for="strength">Look strength</label></h2><output id="strengthOut" for="strength">70%</output></div>
+      <input type="range" id="strength" min="0" max="100" value="70">
+      <p class="note" id="lookNote"></p>
+    </div>
+    <div class="block">
+      <input type="search" id="search" placeholder="Search looks" aria-label="Search looks">
+    </div>
+    <div class="list" id="list" role="listbox" aria-label="Looks"></div>
+    <footer>
+      <div class="picked" id="picked">Camera LUT only</div>
+      <button class="primary" id="use">Use this look</button>
+      <p class="status" id="status" role="status"></p>
+    </footer>
+  </aside>
+</div>
+
+<video id="tvideo" src="/clip.mp4" muted playsinline preload="auto" hidden></video>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { camera: "none", look: "", lookInput: "rec709", strength: 0.7, compare: false, split: 0.5, saved: null };
+let groups = [], rows = [];
+
+// ---------- WebGL: one program, used by the main view and the thumbnail renderer ----------
+const VS = `#version 300 es
+in vec2 p; out vec2 uv;
+void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; precision highp sampler3D;
+in vec2 uv; out vec4 o;
+uniform sampler2D img; uniform sampler3D cam; uniform sampler3D look;
+uniform float camN, lookN, camOn, lookOn, lookLog, strength, split;
+vec3 lut(sampler3D t, float n, vec3 c) { return texture(t, clamp(c, 0., 1.) * ((n - 1.) / n) + .5 / n).rgb; }
+void main() {
+  vec3 c = texture(img, uv).rgb;
+  vec3 base = camOn > .5 ? lut(cam, camN, c) : c;
+  vec3 after = base;
+  if (lookOn > .5) { vec3 s = lookLog > .5 ? c : base; after = mix(s, lut(look, lookN, s), strength); }
+  o = vec4(uv.x < split ? base : after, 1.);
+}`;
+
+function makeRenderer(canvas) {
+  const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, premultipliedAlpha: false });
+  if (!gl) throw new Error("WebGL2 is not available");
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = {}; for (const n of ["img", "cam", "look", "camN", "lookN", "camOn", "lookOn", "lookLog", "strength", "split"]) u[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1i(u.img, 0); gl.uniform1i(u.cam, 1); gl.uniform1i(u.look, 2);
+  const img = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, img);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const tex3 = (lut) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB16F, lut.n, lut.n, lut.n, 0, gl.RGB, gl.FLOAT, lut.data);
+    return t;
+  };
+  const dummy = tex3({ n: 2, data: new Float32Array([0,0,0, 1,0,0, 0,1,0, 1,1,0, 0,0,1, 1,0,1, 0,1,1, 1,1,1]) });
+  const cache = new Map();   // LUT id -> texture (main view keeps a few)
+  return {
+    gl, canvas,
+    upload(source) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); },
+    texture(id, lut, keep) {
+      if (cache.has(id)) { const t = cache.get(id); cache.delete(id); cache.set(id, t); return t; }
+      const t = tex3(lut);
+      if (keep) { cache.set(id, t); if (cache.size > keep) { const [k, old] = cache.entries().next().value; gl.deleteTexture(old); cache.delete(k); } }
+      return t;
+    },
+    free(t) { if (![...cache.values()].includes(t)) gl.deleteTexture(t); },
+    draw({ camTex, camN, lookTex, lookN, lookLog, strength, split }) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, camTex || dummy);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, lookTex || dummy);
+      gl.uniform1f(u.camN, camN || 2); gl.uniform1f(u.lookN, lookN || 2);
+      gl.uniform1f(u.camOn, camTex ? 1 : 0); gl.uniform1f(u.lookOn, lookTex ? 1 : 0);
+      gl.uniform1f(u.lookLog, lookLog ? 1 : 0); gl.uniform1f(u.strength, strength); gl.uniform1f(u.split, split);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+}
+
+// ---------- LUT data from the server (binary: uint32 size, then float32 RGB, red fastest) ----------
+const luts = new Map();
+function getLut(id) {
+  if (!luts.has(id)) luts.set(id, fetch("/api/lut?id=" + encodeURIComponent(id)).then(async (r) => {
+    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+    const b = await r.arrayBuffer(); const n = new DataView(b).getUint32(0, true);
+    return { n, data: new Float32Array(b, 4, n * n * n * 3) };
+  }));
+  return luts.get(id);
+}
+
+// ---------- main view ----------
+const video = $("video"), main = makeRenderer($("main"));
+let camLut = null, lookLut = null;
+
+function drawMain() {
+  if (video.readyState < 2) return;
+  main.upload(video);
+  main.draw({
+    camTex: camLut && !(lookLut && lookLut.input === "log") ? main.texture(camLut.id, camLut, 4) : null, camN: camLut?.n,
+    lookTex: lookLut ? main.texture(lookLut.id, lookLut, 12) : null, lookN: lookLut?.n,
+    lookLog: lookLut?.input === "log", strength: state.strength, split: state.compare ? state.split : 0,
+  });
+}
+let lastT = -1, dirty = true;
+function loop() {
+  if (video.readyState >= 2 && (dirty || video.currentTime !== lastT)) { lastT = video.currentTime; dirty = false; drawMain(); syncTime(); }
+  requestAnimationFrame(loop);
+}
+video.addEventListener("loadeddata", () => { fit(); requestAnimationFrame(loop); }, { once: true });
+
+function fit() {
+  const v = $("view").getBoundingClientRect(), ar = (video.videoWidth || 16) / (video.videoHeight || 9);
+  let w = v.width, h = w / ar; if (h > v.height) { h = v.height; w = h * ar; }
+  Object.assign($("frame").style, { width: w + "px", height: h + "px" });
+  if (video.videoWidth) { $("main").width = video.videoWidth; $("main").height = video.videoHeight; drawMain(); }
+  placeSplit();
+}
+new ResizeObserver(fit).observe($("view"));
+
+// ---------- playback controls ----------
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let scrubbing = false;
+function syncTime() {
+  if (!video.duration) return;
+  if (!scrubbing) $("scrub").value = Math.round(video.currentTime / video.duration * 1000);
+  $("time").textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
+}
+function setPlaying(on) {
+  on ? video.play() : video.pause();
+  $("playText").textContent = on ? "Pause" : "Play"; $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  $("playIcon").innerHTML = on ? '<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>' : '<path d="M4 2l10 6-10 6z"/>';
+}
+$("play").onclick = () => setPlaying(video.paused);
+$("scrub").addEventListener("input", () => { scrubbing = true; video.currentTime = $("scrub").value / 1000 * video.duration; });
+$("scrub").addEventListener("change", () => { scrubbing = false; });
+video.addEventListener("seeked", () => { drawMain(); syncTime(); });
+
+function setCompare(on) {
+  state.compare = on; $("compare").setAttribute("aria-pressed", on); $("frame").classList.toggle("compare", on); drawMain();
+}
+$("compare").onclick = () => setCompare(!state.compare);
+$("bars").onclick = () => { const on = $("bars").getAttribute("aria-pressed") !== "true";
+  $("bars").setAttribute("aria-pressed", on); $("frame").classList.toggle("bars", on); };
+function placeSplit() { $("split").style.left = state.split * 100 + "%"; $("split").setAttribute("aria-valuenow", Math.round(state.split * 100)); }
+$("frame").addEventListener("pointerdown", (e) => {
+  if (!state.compare) return;
+  const move = (ev) => { const r = $("frame").getBoundingClientRect();
+    state.split = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)); placeSplit(); drawMain(); };
+  move(e); $("frame").setPointerCapture(e.pointerId);
+  $("frame").onpointermove = move; $("frame").onpointerup = () => { $("frame").onpointermove = null; };
+});
+$("split").addEventListener("keydown", (e) => {
+  const d = e.key === "ArrowLeft" ? -.05 : e.key === "ArrowRight" ? .05 : 0;
+  if (d) { e.preventDefault(); state.split = Math.min(1, Math.max(0, state.split + d)); placeSplit(); drawMain(); }
+});
+
+// ---------- thumbnails: the frame at 5 s through the camera LUT and each look ----------
+const tvideo = $("tvideo"), tcanvas = Object.assign(document.createElement("canvas"), { width: 192, height: 108 });
+const thumbs = makeRenderer(tcanvas);
+let thumbReady = false, thumbGen = 0;
+const queue = new Set();
+tvideo.addEventListener("loadeddata", () => { tvideo.currentTime = Math.min(5, tvideo.duration / 2); }, { once: true });
+tvideo.addEventListener("seeked", () => { thumbs.upload(tvideo); thumbReady = true; pump(); }, { once: true });
+let pumping = false;
+async function pump() {
+  if (pumping || !thumbReady) return; pumping = true;
+  while (queue.size) {
+    const row = queue.values().next().value; queue.delete(row);
+    const gen = thumbGen, cv = row.querySelector("canvas");
+    try {
+      const camId = state.camera, cam = camId !== "none" ? await getLut(camId) : null;
+      const look = row.dataset.id ? await getLut(row.dataset.id) : null;
+      const log = row.dataset.input === "log";
+      const camTex = cam && !(look && log) ? thumbs.texture(camId, cam, 2) : null;
+      const lookTex = look ? thumbs.texture(row.dataset.id, look, 0) : null;
+      thumbs.draw({ camTex, camN: cam?.n, lookTex, lookN: look?.n, lookLog: log, strength: state.strength, split: 0 });
+      cv.getContext("2d").drawImage(tcanvas, 0, 0, cv.width, cv.height);
+      if (lookTex) thumbs.free(lookTex);
+      if (gen === thumbGen) { cv.classList.remove("loading"); row.dataset.gen = gen; }
+    } catch (e) { cv.classList.remove("loading"); cv.title = "Couldn't load this LUT: " + e.message; }
+    await new Promise(requestAnimationFrame);
+  }
+  pumping = false;
+}
+const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.target.dataset.gen != thumbGen) queue.add(e.target); pump(); },
+  { root: $("list"), rootMargin: "200px" });
+let redrawTimer;
+function refreshThumbs() {
+  clearTimeout(redrawTimer);
+  redrawTimer = setTimeout(() => { thumbGen++; queue.clear();
+    const lr = $("list").getBoundingClientRect();
+    for (const r of rows) { const b = r.getBoundingClientRect(); if (!r.hidden && b.bottom > lr.top - 200 && b.top < lr.bottom + 200) queue.add(r); }
+    pump(); }, 200);
+}
+
+// ---------- list, selection and saving ----------
+function rowFor(id, name, input, i) {
+  const b = document.createElement("button");
+  b.className = "look"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", "false");
+  b.dataset.id = id; b.dataset.input = input; b.dataset.name = name; b.style.setProperty("--i", i);
+  b.innerHTML = `<canvas class="loading" width="192" height="108"></canvas><span class="name"></span>`;
+  b.querySelector(".name").textContent = name;
+  b.onclick = () => select(b);
+  rows.push(b); seen.observe(b);
+  return b;
+}
+async function select(row, scroll) {
+  for (const r of rows) r.setAttribute("aria-selected", r === row);
+  if (scroll) row.scrollIntoView({ block: "nearest" });
+  state.look = row.dataset.id; state.lookInput = row.dataset.input;
+  $("picked").textContent = row.dataset.name;
+  $("tagRight").textContent = row.dataset.id ? row.dataset.name : "Camera LUT only";
+  const g = groups.find((x) => x.looks.some((l) => l.id === state.look));
+  $("lookNote").textContent = g && g.input === "log" ? g.note : "";
+  $("status").textContent = ""; $("status").className = "status";
+  if (!state.look) { lookLut = null; drawMain(); return; }
+  const want = state.look;
+  const input = row.dataset.input;
+  try { const l = await getLut(want); if (state.look === want) { lookLut = { ...l, id: want, input }; drawMain(); } }
+  catch (e) { if (state.look === want) { lookLut = null; status(`Couldn't load ${row.dataset.name}: ${e.message}`, true); } }
+}
+function status(text, err) { const s = $("status"); s.textContent = text; s.className = "status " + (err ? "err" : "ok"); }
+
+$("camera").onchange = async () => {
+  const want = $("camera").value; state.camera = want;
+  try { const l = want === "none" ? null : await getLut(want); if (state.camera === want) camLut = l && { ...l, id: want }; }
+  catch (e) { camLut = null; status(e.message, true); }
+  drawMain(); refreshThumbs();
+};
+$("strength").addEventListener("input", () => {
+  state.strength = $("strength").value / 100; $("strengthOut").textContent = $("strength").value + "%"; drawMain(); refreshThumbs();
+});
+$("search").addEventListener("input", () => {
+  const q = $("search").value.trim().toLowerCase();
+  for (const sec of document.querySelectorAll(".group")) {
+    let any = false;
+    for (const r of sec.querySelectorAll(".look")) { const hit = !q || r.dataset.name.toLowerCase().includes(q) || sec.dataset.label.toLowerCase().includes(q);
+      r.hidden = !hit; any ||= hit; }
+    sec.hidden = !any;
+  }
+  $("noMatch").hidden = !!document.querySelector(".group:not([hidden])") || !q;
+  refreshThumbs();
+});
+document.addEventListener("keydown", (e) => {
+  const t = e.target, typing = t.matches("input[type=search], select, input[type=range]");
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !typing) {
+    e.preventDefault();
+    const vis = rows.filter((r) => !r.hidden && !r.closest("[hidden]"));
+    const i = vis.findIndex((r) => r.getAttribute("aria-selected") === "true");
+    const next = vis[Math.min(vis.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
+    if (next) { select(next, true); next.focus({ preventScroll: true }); }
+  } else if (e.key === " " && !t.matches("input, select, button")) { e.preventDefault(); setPlaying(video.paused); }
+  else if ((e.key === "c" || e.key === "C") && !t.matches("input, select")) setCompare(!state.compare);
+});
+
+$("use").onclick = async () => {
+  const btn = $("use"); btn.disabled = true; btn.textContent = "Saving…"; $("status").textContent = "";
+  try {
+    const r = await fetch("/api/choice", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ camera: state.camera, look: state.look, strength: state.strength }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
+    markSaved(j.choice);
+    status(j.choice.look ? `Saved. The next build uses ${j.choice.look_name} at ${Math.round(j.choice.strength * 100)}%.`
+                         : "Saved. The next build uses the camera LUT and the olive grade.");
+  } catch (e) { status("Couldn't save: " + e.message + ". Is the picker server still running?", true); }
+  finally { btn.disabled = false; btn.textContent = "Use this look"; }
+};
+function markSaved(choice) {
+  for (const r of rows) r.querySelector(".saved")?.remove();
+  const r = rows.find((x) => x.dataset.id === (choice.look || ""));
+  if (r) r.insertAdjacentHTML("beforeend", '<span class="saved">Saved</span>');
+}
+
+// ---------- start ----------
+(async () => {
+  try {
+    const cat = await (await fetch("/api/catalogue")).json();
+    groups = cat.groups;
+    $("clipName").textContent = cat.clip;
+    for (const c of cat.cameras) $("camera").add(new Option(c.label, c.id, false, c.id === cat.camera));
+    const list = $("list"); let i = 0;
+    const none = document.createElement("div"); none.className = "group"; none.dataset.label = "camera lut only";
+    none.append(rowFor("", "Camera LUT only", "rec709", i++)); list.append(none);
+    for (const g of groups) {
+      const sec = document.createElement("section"); sec.className = "group"; sec.dataset.label = g.label;
+      const h = document.createElement("h3"); h.textContent = g.label;
+      const p = document.createElement("p"); p.textContent = g.note;
+      sec.append(h, p); for (const l of g.looks) sec.append(rowFor(l.id, l.name, g.input, i++)); list.append(sec);
+    }
+    list.insertAdjacentHTML("beforeend", '<p class="empty" id="noMatch" hidden>No look matches that search.</p>');
+    if (cat.saved) {
+      if (cat.saved.camera) $("camera").value = cat.saved.camera;
+      $("strength").value = Math.round(cat.saved.strength * 100); $("strength").dispatchEvent(new Event("input"));
+      markSaved(cat.saved);
+    }
+    await $("camera").onchange();
+    const start = rows.find((r) => r.dataset.id === (cat.saved?.look || "")) || rows[0];
+    select(start, true);
+  } catch (e) { $("clipName").textContent = "Couldn't load the picker: " + e.message; }
+})();
+</script>
+</body>
+</html>

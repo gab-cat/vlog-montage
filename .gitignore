@@ -1,0 +1,7 @@
+# Not redistributable: DJI's LUTs (fetch with scripts/get_luts.sh) and Gab's own LUTs (copy in by hand)
+assets/luts/camera/
+assets/luts/looks/dji/
+assets/luts/looks/gab/
+__pycache__/
+*.pyc
+.DS_Store
