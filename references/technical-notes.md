@@ -56,6 +56,7 @@ It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl
    Then `deflicker.py <work>` for films with indoor or night shots: 60 Hz lights roll bands through 25 fps clips shot at 1/50.
    It rewrites only shots with a clear pulse. It was tested on 12 Dec 20 shots, not yet in a finished film.
 4. `mix.py <work>` writes one soundtrack, `montage/assets/audio/mix.wav`, at −14 LUFS.
+   When only the sound changed after a render, `remix.sh <work> <render.mp4> <out.mp4>` puts the new soundtrack on it in seconds.
 5. `build_city.py <work>` writes the project, runs `hf check` and lists the frames to check in `check-frames.txt`.
 6. Render with `hf render`, then check with `frames.py` on the frames in `check-frames.txt`.
 
