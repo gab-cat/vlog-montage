@@ -79,7 +79,8 @@ mix = music * lin[:, None]
 for s in shots:
     if not s.get("talk"):
         continue
-    voice = decode(HERE / "footage" / s["src"], s["in"], s["duration"],
+    sp = float(s.get("speed") or 1)  # a slowed or sped-up shot's voice keeps up with its picture
+    voice = decode(HERE / "footage" / s["src"], s["in"], s["duration"] * sp, (f"atempo={sp}," if sp != 1 else "") +
                    "highpass=f=90,lowpass=f=12000,acompressor=threshold=-24dB:ratio=3:attack=8:release=120,"
                    "loudnorm=I=-15:TP=-2:LRA=6")
     k = min(len(voice), int(round(s["duration"] * SR)))
@@ -87,7 +88,7 @@ for s in shots:
     if s.get("talkEnd"):  # the voice stops before the picture does, so the music can come up alone
         k, fo_t = min(k, int(round((float(s["talkEnd"]) - s["start"]) * SR))), 0.10
     voice = voice[:k]
-    f, g = int(0.04 * SR), int(fo_t * SR)
+    f, g = min(int(0.04 * SR), k // 2), min(int(fo_t * SR), k // 2)
     voice[:f] *= np.linspace(0, 1, f)[:, None]
     voice[-g:] *= np.linspace(1, 0, g)[:, None]
     i0 = int(round(s["start"] * SR))
