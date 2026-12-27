@@ -46,9 +46,9 @@ def read(f):
     try:
         for fr in fields(raw).get(3, []):
             c = fields(fields(fr)[2][0])
-            iso.append(fields(c[9][0])[1][0])
+            i, w = fields(c[9][0])[1][0], fields(c[24][0])[1][0]
             pair = fields(c[10][0])[1][0]  # packed [1, 50] = 1/50 s
-            sh.append(var(pair, var(pair, 0)[1])[0]); wb.append(fields(c[24][0])[1][0])
+            sh.append(var(pair, var(pair, 0)[1])[0]); iso.append(i); wb.append(w)
     except (KeyError, IndexError, ValueError, struct.error):
         pass  # a firmware update can move the fields: then the line shows no settings
     if sh:
