@@ -94,7 +94,7 @@ def job(i, s):
         + ([edit["lutPre"]] if edit.get("lutPre") else [])
         + [f"lut3d=file={l}:interp=tetrahedral" for l in links]
         # the lock-off runs on the graded 8-bit picture at full size, before the scale down
-        + (["scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", lock, "scale=in_color_matrix=bt709:in_range=tv"] if lock else [])
+        + ([f"fps={FPS},scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", lock, "scale=in_color_matrix=bt709:in_range=tv"] if lock else [])
         + [f"setpts=(PTS-STARTPTS)/{speed}", f"fps={FPS}",
            f"scale={W}:{H}:flags=lanczos:out_color_matrix=bt709:out_range=tv", "format=yuv420p"])
     if speed < 1:  # slow motion: build the in-between frames instead of repeating frames
@@ -117,10 +117,12 @@ def job(i, s):
         return f"s{i:02d} FAILED: {r.stderr[:300]}"
     n = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
                         "stream=nb_read_packets", "-of", "csv=p=0", str(part)], capture_output=True, text=True).stdout.split()[0]
-    part.replace(made); (CACHE / f"{k}.flicker").unlink(missing_ok=True)
-    place(made, out); placed[out.stem] = k
-    need = round(s["duration"] * FPS)
-    flag = "" if int(n) >= need else f"  SHORT: {n} < {need} frames"
+    need = round(s["duration"] * FPS); flag = ""
+    if int(n) >= need:
+        part.replace(made); (CACHE / f"{k}.flicker").unlink(missing_ok=True)
+        place(made, out); placed[out.stem] = k
+    else:  # not kept, so the next run flags it again
+        part.replace(out); placed.pop(out.stem, None); flag = f"  SHORT: {n} < {need} frames"
     return f"s{i:02d} {pathlib.Path(s['src']).name[13:19]} in {s['in']} x{speed} -> {n} frames{note}{flag}"
 
 
@@ -129,3 +131,5 @@ with cf.ThreadPoolExecutor(4) as ex:
     for f in futs:
         print(f.result(), flush=True)
 PLACED.write_text(json.dumps(placed, indent=1, sort_keys=True))
+if any(" FAILED" in f.result() or "  SHORT" in f.result() for f in futs):
+    sys.exit("some shots failed or came out short")

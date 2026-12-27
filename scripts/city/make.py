@@ -33,6 +33,8 @@ for n in (first, last):
 if quality and quality not in ("draft", "high"):
     sys.exit("--render takes draft or high")
 steps = [(n, c) for n, c in steps[names.index(first):names.index(last) + 1] if n != "expo" or expo or first == "expo"]
+if ("expo", [*py, HERE / "expo.py", work]) in steps:  # cut.py puts the new offsets into edit.json, so it runs once more
+    steps.insert([n for n, _ in steps].index("expo") + 1, ("cut", [*py, work / "cut.py"]))
 if quality:
     (work / "drafts").mkdir(exist_ok=True)
     out = work / "final.mp4" if quality == "high" else work / f"drafts/draft{len(list((work / 'drafts').glob('draft*.mp4'))) + 1}.mp4"
