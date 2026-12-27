@@ -65,6 +65,7 @@ def place(made, out):  # a second name for the same file: no copy, no extra spac
 
 FPS = edit["fps"]
 W, H = 2304, 1296
+WORK = 2880  # grade and lock at this width, not at the camera's 3840: 1.5 times the film's 1920 keeps the same fine detail
 PAD = 0.24  # spare frames at the end of each segment
 
 
@@ -79,9 +80,11 @@ def job(i, s):
     speed = float(s.get("speed") or 1)
     src_len = (s["duration"] + PAD) * speed
     lock, note = None, ""
+    # A tighter framing needs more of the camera's pixels, up to all of them.
+    ww = min(3840, round(WORK * ((s.get("frame") or {}).get("zoom") or 1) / 32) * 32); wh = ww * 9 // 16
     if still and s.get("still", True) and not s.get("photo"):  # "still": false on a shot keeps its own movement
         lock, m = still.track(HERE / "footage" / s["src"], s["in"], round(s["duration"] * speed * FPS) + 1,
-                              **(s.get("frame") or {}))  # "frame": {"zoom": 1.3, "at": [0.5, 0]}
+                              vw=ww, vh=wh, **(s.get("frame") or {}))  # "frame": {"zoom": 1.3, "at": [0.5, 0]}
         note = f"  held still: moved {m['moved']:.0f} px, crop {m['crop']:.1%}, {m['agree']} patches agree"
         if m["crop"] > 0.12 or m["agree"] < 20:
             note += "  CHECK"
@@ -89,11 +92,11 @@ def job(i, s):
     x = float(s.get("expo") or 0)
     expo = [":".join(["colorlevels=" + ":".join(f"{c}{'i' if x > 0 else 'o'}min={abs(x)}:{c}{'o' if x > 0 else 'i'}max={1 - abs(x)}" for c in "rgb")])]
     vf = ",".join(
-        ["scale=in_color_matrix=bt709:in_range=tv,format=gbrp16le"]
+        [f"scale={ww}:{wh}:flags=lanczos:in_color_matrix=bt709:in_range=tv,format=gbrp16le"]
         + (expo if x else [])
         + ([edit["lutPre"]] if edit.get("lutPre") else [])
         + [f"lut3d=file={l}:interp=tetrahedral" for l in links]
-        # the lock-off runs on the graded 8-bit picture at full size, before the scale down
+        # the lock-off runs on the graded 8-bit picture at the working size, before the scale down
         + ([f"fps={FPS},scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", lock, "scale=in_color_matrix=bt709:in_range=tv"] if lock else [])
         + [f"setpts=(PTS-STARTPTS)/{speed}", f"fps={FPS}",
            f"scale={W}:{H}:flags=lanczos:out_color_matrix=bt709:out_range=tv", "format=yuv420p"])
