@@ -140,6 +140,8 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     F = sorted((pathlib.Path(args[0]) / "footage").glob("*.LRF")) or sorted((pathlib.Path(args[0]) / "footage").glob("*.MP4"))
     pick = [int(x) for x in args[1].split(",")] if len(args) > 1 else range(1, len(F) + 1)
-    with cf.ThreadPoolExecutor(6) as ex:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+    heavy.turn("still --scan")
+    with cf.ThreadPoolExecutor(heavy.workers(6)) as ex:
         for k, (f, d, r, b, n) in zip(pick, ex.map(scan, [F[k - 1] for k in pick])):
             print(f"c{k:02d} {d:5.2f} s  moves {r[0]:5.0f} x {r[1]:4.0f} px, still from {b[1] / 25:5.2f} to {b[2] / 25:5.2f} s ({b[0] / 25:.2f} s), {n} patches agree", flush=True)

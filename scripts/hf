@@ -1,3 +1,13 @@
 #!/bin/bash
 # HyperFrames CLI, run from the project folder: hf check --json, hf render ..., hf audio ...
-exec node "$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs" "$@"
+cli="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"
+# A render waits for its turn, like every other heavy job here (see heavy.py). On a busy Mac it starts two Chrome workers instead
+# of its own choice of up to five or so, at about 256 MB each.
+if [ "${1:-}" = render ] && [[ " $* " != *" --help "* ]]; then
+  heavy="$(cd "$(dirname "$0")" && pwd)/heavy.py"
+  if [[ " $* " != *" --workers"* && " $* " != *" -w "* ]] && ! python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import heavy; sys.exit(bool(heavy.busy()))' "$(dirname "$heavy")"; then
+    set -- "$@" --workers 2
+  fi
+  exec python3 -I "$heavy" render node "$cli" "$@"
+fi
+exec node "$cli" "$@"

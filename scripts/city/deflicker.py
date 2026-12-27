@@ -18,6 +18,9 @@ edit = json.loads((HERE / "edit.json").read_text())
 FPS, W, H = edit["fps"], 2304, 1296
 HZ = abs(120 - FPS * round(120 / FPS))  # 120 light pulses a second, seen at this frame rate: 5 Hz at 25 fps, 0 at 30
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+heavy.turn("deflicker")
+
 
 def wave(rows):  # rows: frames x height, mean brightness. Returns the complex 5 Hz wave per row and how clear it is
     n = len(rows); t = np.arange(n) / FPS
@@ -57,6 +60,6 @@ def job(i):
 
 if HZ == 0:
     sys.exit(f"At {FPS} fps, 60 Hz lights don't pulse. Nothing to do.")
-with cf.ThreadPoolExecutor(3) as ex:
+with cf.ThreadPoolExecutor(heavy.workers(3)) as ex:
     for r in ex.map(job, [i for i in range(1, len(edit["shots"]) + 1) if not only or i in only]):
         print(r, flush=True)

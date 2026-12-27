@@ -22,6 +22,8 @@ c034.mp4; others keep their stem. Originals stay untouched in src_dir.
 """
 import json, pathlib, re, subprocess, sys, tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import heavy  # python -I leaves the script folder out
+
 LIB = pathlib.Path(__file__).resolve().parent.parent / "assets/luts"
 args = sys.argv[1:]
 if len(args) < 2 or args[0] in ("-h", "--help"):
@@ -63,6 +65,7 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 luts, lut_only = [lut_path(n) for n in names("--lut")], names("--lut-only")
 width = int(names("--width")[0]) if names("--width") else 1920
 dst.mkdir(parents=True, exist_ok=True)
+heavy.turn("upright")
 links = []
 for i, l in enumerate(luts):  # plain paths keep ffmpeg's filter escaping out of the way
     link = tmp / f"lut{i}.cube"

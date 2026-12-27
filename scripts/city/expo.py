@@ -12,6 +12,8 @@ HERE = pathlib.Path(args[0]).resolve()  # the work folder: edit.json, footage/, 
 SK = pathlib.Path(__file__).resolve().parents[2]  # this checkout, so a branch can be tested on its own
 spec = importlib.util.spec_from_file_location("luts", SK / "scripts/luts.py"); L = importlib.util.module_from_spec(spec); spec.loader.exec_module(L)
 e = json.loads((HERE / "edit.json").read_text())
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+heavy.turn("expo")
 tmp = pathlib.Path(tempfile.mkdtemp())
 links = []
 for i, name in enumerate(e["lut"]):
@@ -39,7 +41,7 @@ def measure(s):
     d = round(min(d, MAXD), 2)
     return s, d, float(np.interp(d, D, lows)), float(np.interp(d, D, avgs))
 out = {}
-with cf.ThreadPoolExecutor(6) as ex:
+with cf.ThreadPoolExecutor(heavy.workers(6)) as ex:
     for i, (s, d, lo, av) in enumerate(ex.map(measure, [s for s in e["shots"] if not s.get("photo")]), 1):
         out[f"{s['n']}@{s['in']}"] = d
         if d:
