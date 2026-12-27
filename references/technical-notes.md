@@ -1,7 +1,7 @@
 # Technical notes
 
-These are what went wrong or took a while on the first film, and the fix for each.
-`build.py` already handles the ones marked (handled).
+These are what went wrong or took a while on the films so far, and the fix for each.
+`build.py` and the `scripts/city` scripts already handle the ones marked (handled).
 
 ## Footage
 
@@ -26,7 +26,84 @@ These are what went wrong or took a while on the first film, and the fix for eac
   - The details are in `references/luts.md`.
 - **Osmo Pocket 4:** single-lens, 10-bit D-Log (no D-Log 2, which is the dual-lens 4P). Since firmware v01.03.14.04 (Sept 2026) D-Log also works in slow motion up to 4K/240.
   - An "HDR 10-bit" colour mode also exists. That is HLG, not log: no D-Log LUT on it.
-  - No real Pocket 4 file had been seen by Dec 17, 2026. Check `luts.py check` and `ffprobe` on the first one and record its tags, rotation and colour tags here.
+  - **Real files (Dec 19–20, 2026):** 3840x2160, 25 fps, HEVC Main 10, `yuv420p10le`, tagged BT.709 for matrix, transfer
+    and primaries even though the picture is D-Log, encoder tag `DJI OsmoPocket4`. No rotation tag on the landscape clips.
+    The colour tags say BT.709, but the file's `com.dji.camera.ColorGammaSxS` tag says `D-Log`. `scripts/camera_data.py` prints it.
+  - The camera stores shutter, ISO and white balance for every frame in the `djmd` data track. `camera_data.py` reads it in
+    under a minute for 236 clips. The field numbers were worked out from these files, so a firmware update may move them.
+  - Names are `DJI_YYYYMMDDHHMMSS_NNNN_D.MP4`. The time in the name is when the clip was shot, which orders a day by itself.
+  - A day out was 91 to 145 clips and 10 to 14 GB. Copy the card to `~/Movies/Osmo Pocket 4/<dates>/`, verify every file's size,
+    and ask before wiping the card.
+  - Photos from the camera are JPEGs, already normal colour. In a D-Log film they look different from the clips; Gab
+    preferred clips of the same moment over photos when both exist (Dec 20, The Curator).
+- **Which day of the week:** check with `cal <month> <year>` before writing "Saturday" or "Sunday" on screen.
+  Dec 20, 2026 went out in three drafts as a Saturday; it was a Sunday.
+
+## City cut pipeline (`scripts/city`, Dec 2026)
+
+Each shot is cut straight out of the 4K file, so a whole day doesn't get converted first.
+Work folder: `edit.json`, `footage/` (or a symlink to it), `montage/` (from `hf init`), the song in `music/`.
+
+**All of it with one command:** `python3 -I $SK/scripts/city/make.py <work>` runs the steps below in order and stops before rendering,
+because Gab sees the edit first. `--from mix` starts later, `--expo` adds step 2, `--render draft` or `--render high` renders at the end.
+It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl`. Look there before guessing what is slow.
+
+1. `cut.py` (yours, per film; start from `assets/cut.city.example.py`) writes `edit.json`: per shot the clip, in-point,
+   start, duration, and optionally `speed`, `move`, `punch`, `bump`, `talk`, `duckDb`, `duckEnd`, `talkEnd`, `expo`, `photo`.
+2. `expo.py <work>` measures every shot through the LUT and picks an exposure pull for the bright ones (`expo.json`).
+3. `prep.py <work> [--only N,N]` renders `sNN.mp4` at 2304x1296 from the originals, LUT and speed baked in, 0.24 s spare
+   at the end. 50 shots take about 6 minutes, so use `--only` after a small change. It flags a shot shorter than it needs.
+   Then `deflicker.py <work>` for films with indoor or night shots: 60 Hz lights roll bands through 25 fps clips shot at 1/50.
+   It rewrites only shots with a clear pulse. It was tested on 12 Dec 20 shots, not yet in a finished film.
+4. `mix.py <work>` writes one soundtrack, `montage/assets/audio/mix.wav`, at −14 LUFS.
+5. `build_city.py <work>` writes the project, runs `hf check` and lists the frames to check in `check-frames.txt`.
+6. Render with `hf render`, then check with `frames.py` on the frames in `check-frames.txt`.
+
+- **Word bursts** (`"bursts"` in `edit.json`, first used Dec 22): one line stays up while the word under it swaps every 4 or 5
+  frames, then the last word holds. They're timed to the song, not to shots, so put a cut on the first word and on the last.
+  `{"line": "...", "off": 46.28, "words": [[41.88, "..."], [42.04, "..."]]}`, in film seconds; optional `size` (96 px) and `top` (50%).
+  When Gab points at a burst in a music video, measure the swaps frame by frame, but the words have to come from Gab.
+- **Stills only** (Gab, Dec 22: "really just stills"): run `still.py <work> --scan` first. It lists each clip's longest stretch
+  where the camera is still. Put every in-point inside one, set `"move": null`, and set `"still": true` in `edit.json`, so
+  `prep.py` locks each shot off like a tripod. It costs 1 to 6% of crop and leaves about 1 px of movement.
+  - A pan locks badly even when it's slow: use only its still part, as a short shot. Gab wants those kept, not dropped.
+  - Walking forward can't be locked at all. In `prep.py`'s output it shows as fewer than 20 patches agreeing, with CHECK.
+- **Matching a reference grade:** read the reference's frames in the browser with a canvas, take each colour channel's spread
+  and the colour strength, and bend our footage to the same numbers. This is one `.cube`, so `edit.json` takes it as `"lut"`.
+  Give each shot an `expo` offset too (below 0 brightens), so none stands out. Keep the cube fixed when swapping single shots.
+- **Quick contact sheets:** the camera's `.LRF` files are 720p copies in the same log. A sheet of 35 clips through a LUT takes
+  about 35 s from those and minutes from the 4K files.
+- **Dark night footage:** `expo.py` only darkens. To lift a whole film, set `"lutPre"` to a log curve that keeps the blacks, such as
+  `curves=all='0/0 0.12/0.125 0.3/0.365 0.55/0.625 0.8/0.84 1/1'` (used with Gab's Nostalgic LUT on Dec 22).
+- **Captions hidden from shot 55 on (handled):** shots use their number as z-index and the captions sat at 55, so on a
+  77-shot film the later shots covered them. Captions now sit at 500 and the title at 600.
+- **Phrases on faces:** check both sides of every cut, not just the middle of each shot. A selfie often starts with the face
+  under the text and moves clear a moment later. Fixes, in order: leave that shot out of the pair's range, or start the
+  shot slightly later.
+- **Exposure offsets** (`expo.py`): the values are keyed by clip and in-point, so run it again after swapping a shot in;
+  otherwise the new shot silently gets none. The offset darkens the whole frame, so check flat grey scenes by eye: an
+  elevator was given 0.10 and needed 0.03.
+- **Long frame lists:** tiling 114 frames in one ffmpeg `select` failed; about 75 per image works.
+- **ffprobe frame counts** can print twice ("47\n\n47"); take the first word.
+- **`signalstats`** prints nothing under `-v error`; use `-hide_banner` with `metadata=print`.
+- **Frame tiles:** seeking past the end of a short clip fails, so ask for times inside it.
+
+## Music and speech
+
+- **Beats:** `hf audio` can lock on half a beat off, and it did in the last chorus of "What The Hell". When a song's
+  sections repeat, line the second one up with the first by the drum onsets (spectral flux) and carry the beat grid over.
+- **No sections from `hf audio`:** it returned none for "Immortals". Find the chorus from the loudness envelope instead.
+- **Joining two parts of a song:** cut both parts at the same point relative to the chorus hit, and join them with a 30 ms
+  equal-power crossfade (`music.segments` in `edit.json`). Then check the level for a few tenths either side of the join.
+- **A drop in level right before a chorus** can be in the song itself. Compare with the first chorus before "fixing" it.
+- **Timing words:** `swift $SK/scripts/transcribe.swift <16 kHz wav>` prints each word with its start time, on this Mac,
+  with no download (macOS 26 and up, the en-US model is installed). Use it to find where a line ends or a lyric starts.
+  It mishears singing and speech under loud music, so transcribe the voice alone, or the mix after ducking.
+  `SFSpeechRecognizer` needs a privacy prompt and returned nothing.
+- **Talk levels:** the voice goes to −15 LUFS and the song drops 15 dB under it. A line that competes with sung lyrics
+  needs the full 15 dB, even if it's short: at −10 dB, "thank you, Dr. Wine" was hard to make out over the outro vocals.
+- **Leave room before a chorus:** end the talk about 0.2 s before the lyric starts and bring the music back over the talk's
+  last syllable (`duckEnd`, `talkEnd`).
 
 ## Photos
 
@@ -37,6 +114,9 @@ These are what went wrong or took a while on the first film, and the fix for eac
 
 ## HyperFrames
 
+- **GPU:** Chrome already draws the frames on the GPU. `--gpu` only moves the encoding there. Timed on 10 s of the Dec 22 film (M5):
+  draft 16 s against 14 s, high 22.5 s against 15.5 s, but the high file came out at less than half the bitrate. Leave it off.
+  The slow part of a job is `prep.py` (tracking, grading and slow motion on the CPU), about 30 s a shot.
 - **CLI:** version 0.10.46 at the time. Run it as `node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs` (`$SK/scripts/hf`).
 - **Grading:** grading goes through `hf media-treatment --project . --file index.html --selector <css> --grading <json or file> --apply --json`, never CSS filters.
   - A partial grade such as `{"adjust":{"exposure":0.1}}` merges into the existing grade. That is how the lifts work (handled).
@@ -54,8 +134,10 @@ These are what went wrong or took a while on the first film, and the fix for eac
 - **Snapshots:** `hf snapshot --at 1,2.5 --json` writes PNGs to `.hyperframes/artifacts/snapshots/<id>/frame-NN-at-Xs.png`.
 - **Preview and history:**
   - `hf preview --background` starts the Studio preview; `--status` and `--stop` manage it.
-  - In `hf history`, Gab's own edits show as "You" and file writes from scripts show as "Outside".
+  - In `hf history`, Gab's own edits show as "You" and file writes from scripts show as "Outside". Claude's own
+    `media-treatment` steps also show as "You", labelled "hyperframes media-treatment"; those aren't Gab's edits.
 - **Render times** for a 26 s film: draft about 30 s and 15 MB; high quality about 35 s and 65 MB.
+  A 60 s city cut is about 41 MB as a draft and 150–215 MB at high quality.
 
 ## Sound
 
@@ -70,4 +152,6 @@ These are what went wrong or took a while on the first film, and the fix for eac
 - **`ls`:** `ls` is `eza` and rejects BSD flags; use `command ls -t`.
 - **Tools:** use `rg`, `fd`, `sd` and `jq` (Gab's global rules), not grep, find or `sed -i`.
 - **ffmpeg filters:** ffmpeg filter graphs with commas inside `eq()` break in zsh one-liners. The Python helpers avoid the quoting.
-- **SendUserFile:** paths are relative to the session's working folder. Files over 30 MiB don't reach Gab's phone.
+- **SendUserFile:** paths are relative to the session's working folder. Files over 30 MiB don't reach Gab's phone and show
+  only in the desktop app. `deliver.sh` makes the phone copy at about 26 MB for any length (handled).
+- **Google Drive:** see `references/private.md` (on Gab's Mac only).

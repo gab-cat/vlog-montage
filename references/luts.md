@@ -37,9 +37,12 @@ default. The vivid one has more saturation and fights the muted olive taste; use
 
 **Gab's own looks are log LUTs.** Measured on a grey ramp they add 1.4–2.2× contrast and 1.7–2.4× saturation, like DJI's
 converter. Rec.709 looks stay near 1.0×. So:
-- on D-Log footage, use one *instead of* the DJI LUT (`--lut looks/gab/dusty`). On a simulated D-Log clip they came out
-  about a stop dark, as expected for LUTs built for a different log curve. Lift exposure in the shot lifts, and check
-  them on Gab's first real D-Log footage before relying on them;
+- on D-Log footage, use one *instead of* the DJI LUT (`--lut looks/gab/dusty`). They come out about a stop dark on Pocket 4
+  footage, because they were built for a different log curve. Two worked on real footage in December 2026:
+  - **Vivid** (Dec 20, Gab's pick): a small lift before the LUT, `"lutPre": "curves=all='0/0.06 1/1'"` in `edit.json`.
+  - **Cinema teal at 90%** (Dec 19, Gab's pick): no lift. It is a little darker than Vivid with its lift.
+  - Overexposed daylight shots come out milky through any log LUT. `scripts/city/expo.py` picks a pull for each one; the
+    values belong to one LUT, so run it again after changing the LUT;
 - never put one after the DJI LUT or on normal footage. It crushes blacks and oversaturates.
 
 ## Commands
@@ -83,6 +86,10 @@ browser pane and landed in `~/Downloads`. DJI publishes no sample footage.
 
 ## Choosing a look for a D-Log video
 
+Gab likes to choose the look: for the Dec 2026 city cuts Gab used the LUT picker both times. Offer it first, with every
+LUT in `looks/gab`, and read `lut-choice.json` before the first prep and again before each render (on Dec 19 a draft
+went out in the wrong look because nobody had). To choose without Gab:
+
 1. Run `luts.py check`, then the contact sheet. D-Log looks washed out and grey. Gab saying "D-Log" settles it. HLG/HDR
    files (transfer `arib-std-b67`) are not log: no D-Log LUT.
 2. Make one sheet on a typical shot with the DJI V2 LUT and about 10 candidates near Gab's taste (matte, muted greens,
@@ -102,4 +109,5 @@ browser pane and landed in `~/Downloads`. DJI publishes no sample footage.
   it flat and grey, the DJI V2 LUT brought it back to 36.5 dB PSNR of the original, and every look rendered sensibly.
 - A two-shot project with LUT-baked clips and `"grade": "finish"` built and passed `hf check`, apart from the gold
   end title failing contrast over a bright daytime frame (see technical-notes.md).
-- No real Pocket 4 D-Log footage existed yet. On the first real shoot, check one sheet by eye before the full build.
+- The first real Pocket 4 D-Log shoots were Dec 19 and 20, 2026: 145 and 91 clips. The colour tags say BT.709 even though
+  they're log; `scripts/camera_data.py` reads the camera's own tag, which says `D-Log`.

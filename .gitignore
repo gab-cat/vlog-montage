@@ -5,3 +5,9 @@ assets/luts/looks/gab/
 __pycache__/
 *.pyc
 .DS_Store
+
+# This repo is public. These stay on Gab's Mac: a grade built from one of Gab's own LUTs, the generated day-by-day edits,
+# and account notes.
+assets/grade-nostalgic-night.cube
+assets/edit.city-*.json
+references/private.md

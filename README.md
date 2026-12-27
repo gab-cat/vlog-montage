@@ -1,8 +1,10 @@
 # vlog-montage
 
-A Claude Code skill that turns raw clips into a chill 20–30 s vlog montage cut to a song.
-It uses still shots and straight cuts on the beat, with gold serif story phrases left and right that swap on the cut.
-The grade is an olive film look or a LUT look, under a 2.39:1 letterbox, ending on a static title.
+A Claude Code skill that turns raw clips into a vlog cut to a song, in two styles:
+- a chill 20–30 s vlog: still shots, an olive film grade, a 2.39:1 letterbox;
+- a dynamic 60 s city cut: fast cuts on the beat, a LUT look, full frame, and the song ducked when people talk to camera.
+
+Both use gold serif story phrases left and right that swap on the cut, and end on a static title.
 The film is built with HyperFrames and saved back to Apple Photos.
 
 `SKILL.md` is the skill itself. It holds the style rules, the working agreements and the 11-step pipeline.
@@ -27,7 +29,21 @@ It needs macOS, ffmpeg, Python 3 with numpy, Node and the HyperFrames skill.
 - `scripts/upright.py` fixes rotation and converts to H.264. With `--lut` it bakes LUTs in with ffmpeg, D-Log conversion first.
 - `scripts/luts.py` checks footage for log, makes look comparison sheets, blends LUT strength and converts HaldCLUTs.
 - `scripts/lut_picker/` is a local page that previews a clip live through any camera LUT and look (WebGL). It saves the pick for the next build.
+- `scripts/city/` builds the city cut: exposure per shot, shots cut from 4K with the LUT baked in, the ducked soundtrack,
+  and the project. `assets/cut.city.example.py` is the cut list to start from.
+- `scripts/camera_data.py` lists what the Pocket 4 recorded per clip: colour mode, shutter, ISO, white balance.
+- `scripts/city/cutcheck.py` checks a cut's rhythm, and `scripts/city/deflicker.py` removes the pulse of 60 Hz lights.
+- `references/cinematic-guide.md` is the editing and filming guide, with sources.
+- `scripts/transcribe.swift` times spoken words and lyrics on the Mac, with nothing to download (macOS 26 or later).
 - The other scripts list, export and import with Photos (JXA), and handle beats, frames and delivery.
+
+## Working on it
+
+- Branch, change, then run `bash tests/smoke.sh`. It makes two short 4K clips and runs the city cut's steps on them.
+- The scripts find the rest of the skill next to themselves, so a branch in its own `git worktree` can be tested without
+  touching the installed copy in `~/.claude/skills`.
+- `scripts/city/make.py <work>` runs a whole edit and logs what each step cost in `<work>/timings.jsonl`.
+- The repo is public. Footage, finished edits, Gab's own LUTs and account notes stay out of it (see `.gitignore`).
 
 ## LUTs and licences
 
