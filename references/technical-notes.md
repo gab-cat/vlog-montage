@@ -46,6 +46,9 @@ These are what went wrong or took a while on the films so far, and the fix for e
 Each shot is cut straight out of the 4K file, so a whole day doesn't get converted first.
 Work folder: `edit.json`, `footage/` (or a symlink to it), `montage/` (from `hf init`), the song in `music/`.
 
+**One heavy job at a time:** `prep.py`, `deflicker.py`, `expo.py`, `still.py --scan`, `upright.py` and `hf render` wait for each other, also
+across sessions (`scripts/heavy.py`), and run fewer jobs at once when the Mac is busy or short of memory. A new heavy script should do the same.
+
 **All of it with one command:** `python3 -I $SK/scripts/city/make.py <work>` runs the steps below in order and stops before rendering,
 because Gab sees the edit first. `--from mix` starts later, `--expo` adds step 2, `--render draft` or `--render high` renders at the end.
 It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl`. Look there before guessing what is slow.

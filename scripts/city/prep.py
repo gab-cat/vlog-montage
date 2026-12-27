@@ -21,6 +21,9 @@ edit = json.loads((HERE / "edit.json").read_text())
 out_dir = HERE / "montage/assets/shots"
 out_dir.mkdir(parents=True, exist_ok=True)
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+heavy.turn("prep")
+
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -129,7 +132,7 @@ def job(i, s):
     return f"s{i:02d} {pathlib.Path(s['src']).name[13:19]} in {s['in']} x{speed} -> {n} frames{note}{flag}"
 
 
-with cf.ThreadPoolExecutor(4) as ex:
+with cf.ThreadPoolExecutor(heavy.workers(4)) as ex:
     futs = [ex.submit(job, i, s) for i, s in enumerate(edit["shots"], 1) if not only or i in only]
     for f in futs:
         print(f.result(), flush=True)
