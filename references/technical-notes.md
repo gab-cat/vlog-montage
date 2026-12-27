@@ -54,7 +54,8 @@ It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl
    start, duration, and optionally `speed`, `move`, `punch`, `bump`, `talk`, `duckDb`, `duckEnd`, `talkEnd`, `expo`, `photo`.
 2. `expo.py <work>` measures every shot through the LUT and picks an exposure pull for the bright ones (`expo.json`).
 3. `prep.py <work> [--only N,N]` renders `sNN.mp4` at 2304x1296 from the originals, LUT and speed baked in, 0.24 s spare
-   at the end. 50 shots take about 6 minutes, so use `--only` after a small change. It flags a shot shorter than it needs.
+   at the end. It flags a shot shorter than it needs. Run it on the whole film after any change: finished shots are kept in
+   `<work>/cache/shots` and only the ones that really changed are made again, also after a reorder. `--force` redoes them.
    Then `deflicker.py <work>` for films with indoor or night shots: 60 Hz lights roll bands through 25 fps clips shot at 1/50.
    It rewrites only shots with a clear pulse. It was tested on 12 Dec 20 shots, not yet in a finished film.
 4. `mix.py <work>` writes one soundtrack, `montage/assets/audio/mix.wav`, at −14 LUFS.
