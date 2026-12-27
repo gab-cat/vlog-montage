@@ -95,6 +95,6 @@ for i, s in enumerate(shots, 1):
     d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                               str(HERE / "footage" / s["src"])], capture_output=True, text=True).stdout)
     if s["in"] + s["duration"] * s["speed"] > d + 0.005:
-        short.append(f"shot {i} (clip {s['n']}): needs {s['in'] + s['duration']:.2f} s of {d:.2f}")
+        short.append(f"shot {i} (clip {s['n']}): needs {s['in'] + s['duration'] * s['speed']:.2f} s of {d:.2f}")
 print(f"{len(shots)} shots from {len({s['n'] for s in shots})} clips, {a:.2f} s; bursts at",
       ", ".join(f"{b['words'][0][0]}-{b['off']}" for b in bursts), *short, sep="\n" if short else " ")
