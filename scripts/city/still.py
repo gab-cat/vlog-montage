@@ -35,7 +35,7 @@ def patches(img, off):
 def shifts(ref, img, off):
     """Displacement of each patch from ref to img, and how sure it is. off: a whole-pixel first guess per patch."""
     A, oa = ref; B, ob = patches(img, off)
-    X = B * np.conj(A); X = X / (np.abs(X) + 1e-3 * np.abs(X).max((1, 2), keepdims=True)) * SOFT
+    X = B * np.conj(A); X = X / (np.abs(X) + 1e-3 * np.abs(X).max((1, 2), keepdims=True) + 1e-9) * SOFT
     c = np.fft.irfft2(X, (P, P)); n = len(c); k = c.reshape(n, -1).argmax(1); ky, kx = k // P, k % P; i = np.arange(n)
     v = c[i, ky, kx]
 
@@ -84,8 +84,11 @@ def follow(a, ref):
             for _ in range(2):  # the second look starts from the first answer, so the patches line up
                 d, q = shifts(R, img, np.rint(M @ m).astype(int))
                 m2, k = fit(pts, d, q, rng)
+                near = k >= 20 and np.abs(M @ (m2 - m)).max() <= 1  # they lined up already: a second look moves nothing
                 if k >= 8:
                     m = m2
+                if near:
+                    break
             out[i], n[i] = m, k
     return out, n
 
@@ -101,6 +104,8 @@ CORN = np.array([[0, 0], [W, 0], [0, H], [W, H]], float)
 def track(src, start, frames, vw=3840, vh=2160, zoom=1.0, at=(0.5, 0.5)):
     """The perspective filter that holds this stretch still, and a note on what it took.
     zoom and at: a tighter fixed framing cut from the 4K, at (0.5, 0) keeping the top of the picture."""
+    small = pathlib.Path(src).with_suffix(".LRF")  # the camera's own 720p copy has the same frames, at the size tracked here
+    src = small if small.exists() else src
     a = load(src, start, frames); ref = len(a) // 2; m, n = follow(a, ref); m = smooth(m)
     D = lambda p: (basis(p) @ m.T).transpose(2, 0, 1)  # frames x points x 2
     # Largest 16:9 window that every frame covers.
