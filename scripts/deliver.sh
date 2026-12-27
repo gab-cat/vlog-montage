@@ -13,7 +13,7 @@ full="$out/$slug.mp4"
 # Phone copy: aim for 26 MB so it always lands under the 30 MB limit, whatever the length (8 Mbps at most).
 # The Mac's video hardware makes it. At 2.6 Mbps it was as close to the full file as x264 slow (SSIM 0.972 both) for 1/40 of the CPU.
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$full")
-kbps=$(awk -v d="$dur" 'BEGIN{k = 26 * 8 * 1048.576 / d - 160; if (k > 8000) k = 8000; printf "%d", k}')
+kbps=$(awk -v d="$dur" 'BEGIN{k = 26 * 8 * 1048.576 / d - 160; if (k > 8000) k = 8000; if (k < 300) k = 300; printf "%d", k}')
 log="$(ffmpeg -hide_banner -nostats -y -hwaccel videotoolbox -i "$full" -map 0:v:0 -map 0:a:0 -vf blackdetect=d=0.04:pix_th=0.05 -af ebur128=peak=true \
   -c:v h264_videotoolbox -profile:v high -b:v "${kbps}k" -maxrate "$((kbps * 3 / 2))k" -bufsize "$((kbps * 5 / 2))k" -pix_fmt yuv420p \
   -c:a aac -b:a 160k -ar 48000 -movflags +faststart "$out/$slug-small.mp4" 2>&1)" || { echo "$log" | tail -5; exit 1; }
