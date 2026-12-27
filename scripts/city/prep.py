@@ -63,7 +63,7 @@ def job(i, s):
         + ([edit["lutPre"]] if edit.get("lutPre") else [])
         + [f"lut3d=file={l}:interp=tetrahedral" for l in links]
         # the lock-off runs on the graded 8-bit picture at the working size, before the scale down
-        + (["scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", lock, "scale=in_color_matrix=bt709:in_range=tv"] if lock else [])
+        + ([f"fps={FPS},scale=out_color_matrix=bt709:out_range=tv,format=yuv444p", lock, "scale=in_color_matrix=bt709:in_range=tv"] if lock else [])
         + [f"setpts=(PTS-STARTPTS)/{speed}", f"fps={FPS}",
            f"scale={W}:{H}:flags=lanczos:out_color_matrix=bt709:out_range=tv", "format=yuv420p"])
     if speed < 1:  # slow motion: build the in-between frames instead of repeating frames
@@ -94,3 +94,5 @@ with cf.ThreadPoolExecutor(4) as ex:
     futs = [ex.submit(job, i, s) for i, s in enumerate(edit["shots"], 1) if not only or i in only]
     for f in futs:
         print(f.result(), flush=True)
+if any(" FAILED" in f.result() or "  SHORT" in f.result() for f in futs):
+    sys.exit("some shots failed or came out short")

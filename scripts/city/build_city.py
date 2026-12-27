@@ -145,7 +145,8 @@ if hold and end.get("title"):
              f'      <div id="endtitle" data-composition-id="endtitle" data-composition-src="compositions/endtitle.html" '
              f'data-start="{num(title_at)}" data-duration="{num(total - title_at)}" data-track-index="5" data-track-kind="graphics" '
              f'data-width="1920" data-height="1080" style="z-index: 600"></div>\n')
-o.append(f'\n      <!-- Soundtrack: {esc(edit["music"]["note"])} from {edit["music"]["mediaStart"]} s, ducked under the talk, '
+song_from = edit["music"]["segments"][0][0] if edit["music"].get("segments") else edit["music"]["mediaStart"]
+o.append(f'\n      <!-- Soundtrack: {esc(edit["music"].get("note", "the song"))} from {song_from} s, ducked under the talk, '
          f'with the talk mixed in (mix.py) -->\n'
          f'      <audio id="music" src="assets/audio/mix.wav" data-start="0" data-duration="{num(total)}" '
          f'data-track-index="10" data-volume="1"></audio>\n')
@@ -273,5 +274,9 @@ if "--no-check" not in sys.argv:
         for k, v in c.items():
             if isinstance(v, dict) and v.get("ok") is False:
                 print(f"  {k}: {json.dumps(v)[:900]}")
+        ok = bool(c.get("ok"))
     except json.JSONDecodeError:
         print("hyperframes check (raw):", r.stdout[-1200:], r.stderr[-400:])
+        ok = False
+    if not ok:
+        sys.exit("the project didn't pass the check, so don't render it yet")
