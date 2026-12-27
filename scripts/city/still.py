@@ -20,7 +20,10 @@ def load(src, start=None, frames=None):
     a = ["ffmpeg", "-v", "error"] + (["-hwaccel", "videotoolbox", "-ss", f"{start:.3f}"] if start is not None else []) + ["-i", str(src)]
     a += ["-an", "-vf", f"fps=25,scale={W}:{H}:flags=area,format=gray"] + (["-frames:v", str(frames)] if frames else [])
     raw = subprocess.run(a + ["-f", "rawvideo", "-"], capture_output=True, check=True).stdout
-    return np.log(np.frombuffer(raw, np.uint8).reshape(-1, H, W).astype(np.float32) + 12)
+    return np.frombuffer(raw, np.uint8).reshape(-1, H, W)  # kept as bytes: a minute of 720p as floats is 5 GB
+
+
+TONE = np.log(np.arange(256, dtype=np.float32) + 12)  # brightness on a log scale, looked up one frame at a time
 
 
 def patches(img, off):
@@ -72,13 +75,14 @@ def fit(pts, d, q, rng, thr=0.6):
 
 def follow(a, ref):
     """Camera movement of every frame against frame ref: 8 numbers a frame, and the number of patches that agreed."""
-    R = patches(a[ref], np.zeros(2, int)); pts = TL + P / 2; M = basis(pts); rng = np.random.default_rng(0)
+    R = patches(TONE[a[ref]], np.zeros(2, int)); pts = TL + P / 2; M = basis(pts); rng = np.random.default_rng(0)
     out = np.zeros((len(a), 8)); n = np.full(len(a), len(TL))
     for order in (range(ref + 1, len(a)), range(ref - 1, -1, -1)):
         m = np.zeros(8)
         for i in order:
+            img = TONE[a[i]]
             for _ in range(2):  # the second look starts from the first answer, so the patches line up
-                d, q = shifts(R, a[i], np.rint(M @ m).astype(int))
+                d, q = shifts(R, img, np.rint(M @ m).astype(int))
                 m2, k = fit(pts, d, q, rng)
                 if k >= 8:
                     m = m2
@@ -121,7 +125,7 @@ def scan(f):
     a = load(f); m = np.zeros((len(a), 2)); n = []
     pts = TL + P / 2; rng = np.random.default_rng(0)
     for i in range(1, len(a)):  # frame to frame, so even a pan can be followed
-        d, q = shifts(patches(a[i - 1], np.zeros(2, int)), a[i], np.zeros(2, int)); v, k = fit(pts, d, q, rng)
+        d, q = shifts(patches(TONE[a[i - 1]], np.zeros(2, int)), TONE[a[i]], np.zeros(2, int)); v, k = fit(pts, d, q, rng)
         m[i] = m[i - 1] + v[:2]; n.append(k)
     m *= 1.5  # to 1920 wide
     best = (0, 0, 0)  # longest stretch that stays inside 45 px

@@ -31,28 +31,41 @@ def wave(rows):  # rows: frames x height, mean brightness. Returns the complex 5
     return g, 100 * np.hypot(a, b).mean(), np.hypot(a, b).mean() / (rest.std() + 1e-6)
 
 
+def frames(f):
+    """The shot's frames one at a time, as writable 8-bit YUV 4:2:0. A whole shot in memory was over 1 GB, three at once."""
+    size = W * H * 3 // 2
+    with subprocess.Popen(["ffmpeg", "-v", "error", "-hwaccel", "videotoolbox", "-i", str(f), "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE) as p:
+        while len(b := p.stdout.read(size)) == size:
+            yield np.frombuffer(bytearray(b), np.uint8)
+
+
+def rows(f):  # mean brightness of every row of every frame
+    return np.array([a[:W * H].reshape(H, W).mean(1) for a in frames(f)]).reshape(-1, H) - 16
+
+
 def job(i):
     f = HERE / f"montage/assets/shots/s{i:02d}.mp4"
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], capture_output=True).stdout
-    size = W * H * 3 // 2; n = len(raw) // size
-    a = np.frombuffer(raw, np.uint8)[:n * size].reshape(n, size).copy()
-    y = a[:, :W * H].reshape(n, H, W)
-    g, swing, clear = wave(y.mean(2).astype(float) - 16)
+    r = rows(f); n = len(r)
+    g, swing, clear = wave(r) if n else (None, 0, 0)
     if n < 10 or swing < 0.4 or clear < 0.5:
         return f"s{i:02d} pulse {swing:.1f}%, left alone"
     if "--dry" in sys.argv:
         return f"s{i:02d} pulse {swing:.1f}%, would fix"
-    rng = np.random.default_rng(i)
-    for k in range(n):  # a little dither, so the gentle gain doesn't band the sky
-        y[k] = np.clip((y[k].astype(np.float32) - 16) * np.exp(-g[k])[:, None].astype(np.float32) + 16 + rng.random((H, W), np.float32), 0, 255)
-    after = wave(y.mean(2).astype(float) - 16)[1]
+    rng = np.random.default_rng(i); after = np.empty((n, H))
     tmp = f.with_suffix(".tmp.mp4")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-g", "12", "-pix_fmt", "yuv420p",
-                    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-                    "-movflags", "+faststart", str(tmp)], input=a.tobytes(), check=True)
+    with subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                           "-c:v", "h264_videotoolbox", "-profile:v", "high", "-q:v", "88", "-g", "12", "-pix_fmt", "yuv420p",
+                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                           "-movflags", "+faststart", str(tmp)], stdin=subprocess.PIPE) as p:
+        for k, a in enumerate(frames(f)):  # a little dither, so the gentle gain doesn't band the sky
+            y = a[:W * H].reshape(H, W)
+            y[:] = np.clip((y.astype(np.float32) - 16) * np.exp(-g[k])[:, None].astype(np.float32) + 16 + rng.random((H, W), np.float32), 0, 255)
+            after[k] = y.mean(1) - 16; p.stdin.write(a)
+        p.stdin.close()
+    if p.returncode:
+        tmp.unlink(missing_ok=True); raise SystemExit(f"s{i:02d}: ffmpeg could not write the fixed shot")
     tmp.replace(f)
-    return f"s{i:02d} pulse {swing:.1f}% -> {after:.2f}%"
+    return f"s{i:02d} pulse {swing:.1f}% -> {wave(after)[1]:.2f}%"
 
 
 if HZ == 0:
