@@ -12,6 +12,8 @@ These are what went wrong or took a while on the films so far, and the fix for e
   - `contact_sheet.py` shows both versions, and `upright.py --strip` drops the tag on chosen clips.
   - On ffmpeg 9, `-noautorotate` is ignored. The input option `-display_rotation:v:0 0` is what drops a tag.
 - **Decoding:** the headless browser can't decode 10-bit 4:2:2 HEVC. `upright.py` writes 8-bit yuv420p H.264 at CRF 15.
+- **Decode with the video hardware:** always put `-hwaccel videotoolbox` before `-i`, also for one frame. A 4K frame takes 0.5 CPU
+  seconds instead of 3.9 and comes out the same, bit for bit. ffmpeg goes back to software by itself when it can't.
 - **4:3 in a 16:9 canvas (handled):**
   - The clip covers the canvas at 1920x1440 with top −180 px, so 180 px is spare above and below.
   - The 2.39:1 bars are 138 px each, which leaves 804 px visible.

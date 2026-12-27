@@ -99,7 +99,7 @@ def frame16(src, out, at=None):
         return
     t = at if at is not None else dur / 2
     rng = "pc" if s.get("color_range") == "pc" else "tv"
-    run(["ffmpeg", "-v", "error", "-y", "-ss", str(t), "-i", str(src), "-frames:v", "1", "-vf",
+    run(["ffmpeg", "-v", "error", "-y", "-hwaccel", "videotoolbox", "-ss", str(t), "-i", str(src), "-frames:v", "1", "-vf",
          f"scale=in_color_matrix={matrix(s)}:in_range={rng},format=rgb48be", str(out)])
 
 
@@ -120,7 +120,7 @@ def cmd_check(d):
         vals = {"YLOW": [], "YHIGH": [], "SATAVG": []}
         for k in range(5):
             t = dur * (k + 0.5) / 5
-            out = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(c), "-frames:v", "1", "-vf",
+            out = subprocess.run(["ffmpeg", "-v", "error", "-hwaccel", "videotoolbox", "-ss", f"{t:.2f}", "-i", str(c), "-frames:v", "1", "-vf",
                                   "signalstats,metadata=print:file=-", "-f", "null", "-"],
                                  capture_output=True, text=True).stdout
             for line in out.splitlines():

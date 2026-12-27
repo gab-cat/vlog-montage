@@ -85,7 +85,7 @@ for f in sorted(p for p in src.iterdir() if p.suffix.lower() in (".mov", ".mp4",
         tag = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
     else:
         vf, tag = size + ",format=yuv420p", []
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *rot, "-i", str(f), "-map", "0:v:0", "-map", "0:a:0?",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *rot, "-hwaccel", "videotoolbox", "-i", str(f), "-map", "0:v:0", "-map", "0:a:0?",
                     "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p",
                     "-profile:v", "high", *tag, "-movflags", "+faststart", "-c:a", "aac", "-b:a", "192k",
                     "-ar", "48000", str(out)], check=True)

@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for i, c in enumerate(clips):
             rot, dur = rotation(c)
             t = at if at is not None else dur / 2
-            subprocess.run(["ffmpeg", "-v", "error", "-y", *extra, "-ss", str(t), "-i", str(c),
+            subprocess.run(["ffmpeg", "-v", "error", "-y", *extra, "-hwaccel", "videotoolbox", "-ss", str(t), "-i", str(c),
                             "-frames:v", "1", "-vf", box, f"{tmp}/{mode}-{i:03d}.png"], check=True)
         cols = min(len(clips), 6)
         rows = (len(clips) + cols - 1) // cols

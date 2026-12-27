@@ -21,7 +21,7 @@ TARGET, MAXD = 37, 0.12
 def measure(s):
     t = s["in"] + s["duration"] * s["speed"] / 2
     src = tmp / f"f{s['n']}_{s['in']}.png"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(HERE / "footage" / s["src"]), "-frames:v", "1",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-hwaccel", "videotoolbox", "-ss", f"{t:.2f}", "-i", str(HERE / "footage" / s["src"]), "-frames:v", "1",
                     "-vf", "scale=960:540", str(src)], check=True)
     lows, avgs = [], []
     for d in D:
