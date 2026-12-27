@@ -1,8 +1,11 @@
 """City cut, step 2: cut each shot of edit.json out of the 4K D-Log originals, with the LUTs baked in.
-  python3 -I prep.py <work> [--only N,N]
+  python3 -I prep.py <work> [--only N,N] [--force]
 Writes montage/assets/shots/sNN.mp4 (2304x1296, 25 fps, H.264, no audio). Speed is baked in.
+Every finished shot is also kept in <work>/cache/shots under a name made from everything that shapes it (clip, times, grade,
+framing, this code), so a shot that didn't change is never made twice, even after it moves to another place in the film.
+--force makes the shots again.
 The LUT chain is the same as upright.py: source matrix -> 16-bit RGB -> lut3d (tetrahedral) -> BT.709 8-bit."""
-import concurrent.futures as cf, importlib.util, json, pathlib, subprocess, sys, tempfile
+import concurrent.futures as cf, hashlib, importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 only = None
@@ -35,13 +38,44 @@ for i, name in enumerate(edit["lut"]):
     link.symlink_to(pathlib.Path(luts.resolve(name, tmp)).resolve())
     links.append(link)
 
+CACHE = HERE / "cache/shots"
+CACHE.mkdir(parents=True, exist_ok=True)
+PLACED = CACHE / "placed.json"  # which cached shot each sNN.mp4 is right now; deflicker.py reads it too
+placed = json.loads(PLACED.read_text()) if PLACED.exists() else {}
+CODE = hashlib.sha1(b"".join((SK / "scripts" / f).read_bytes() for f in ("city/prep.py", "city/still.py", "city/deflicker.py"))
+                    + b"".join(l.read_bytes() for l in links)).hexdigest()
+
+
+def key(s):
+    """A name for the finished shot, from everything that shapes its picture. The note, number and place in the film don't."""
+    src = pathlib.Path(s["src"]) if s.get("photo") else HERE / "footage" / s["src"]
+    st = src.stat()
+    what = [CODE, src.name, st.st_size, st.st_mtime_ns, edit["fps"], edit.get("lutPre"), bool(edit.get("still")),
+            [s.get(k) for k in ("in", "duration", "speed", "expo", "still", "frame", "photo")]]
+    return hashlib.sha1(json.dumps(what, sort_keys=True).encode()).hexdigest()[:20]
+
+
+def place(made, out):  # a second name for the same file: no copy, no extra space
+    out.unlink(missing_ok=True)
+    try:
+        os.link(made, out)
+    except OSError:
+        shutil.copyfile(made, out)
+
+
 FPS = edit["fps"]
 W, H = 2304, 1296
 PAD = 0.24  # spare frames at the end of each segment
 
 
 def job(i, s):
-    out = out_dir / f"s{i:02d}.mp4"
+    out, k = out_dir / f"s{i:02d}.mp4", key(s)
+    made = CACHE / f"{k}.mp4"
+    if made.exists() and "--force" not in sys.argv:
+        if placed.get(out.stem) != k or not out.exists():
+            place(made, out); placed[out.stem] = k
+        return f"s{i:02d} {pathlib.Path(s['src']).name[13:19]} unchanged"
+    part = CACHE / f"{k}.part{i}.mp4"  # renamed when it's complete, so a stopped run never leaves half a shot behind
     speed = float(s.get("speed") or 1)
     src_len = (s["duration"] + PAD) * speed
     lock, note = None, ""
@@ -77,11 +111,14 @@ def job(i, s):
                     "-frames:v", str(round((s["duration"] + PAD) * FPS)),
                     "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-g", "12", "-pix_fmt", "yuv420p",
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-                    "-movflags", "+faststart", str(out)], capture_output=True, text=True)
+                    "-movflags", "+faststart", str(part)], capture_output=True, text=True)
     if r.returncode:
+        part.unlink(missing_ok=True)
         return f"s{i:02d} FAILED: {r.stderr[:300]}"
-    n = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
-                        "stream=nb_read_frames", "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout.split()[0]
+    n = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
+                        "stream=nb_read_packets", "-of", "csv=p=0", str(part)], capture_output=True, text=True).stdout.split()[0]
+    part.replace(made); (CACHE / f"{k}.flicker").unlink(missing_ok=True)
+    place(made, out); placed[out.stem] = k
     need = round(s["duration"] * FPS)
     flag = "" if int(n) >= need else f"  SHORT: {n} < {need} frames"
     return f"s{i:02d} {pathlib.Path(s['src']).name[13:19]} in {s['in']} x{speed} -> {n} frames{note}{flag}"
@@ -91,3 +128,4 @@ with cf.ThreadPoolExecutor(4) as ex:
     futs = [ex.submit(job, i, s) for i, s in enumerate(edit["shots"], 1) if not only or i in only]
     for f in futs:
         print(f.result(), flush=True)
+PLACED.write_text(json.dumps(placed, indent=1, sort_keys=True))

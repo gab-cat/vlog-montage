@@ -2,8 +2,9 @@
   python3 -I deflicker.py <work> [--only N,N] [--dry]
 At 25 fps, 60 Hz lights roll soft bands through the picture 5 times a second when the shutter was 1/50.
 ffmpeg's own deflicker evens out whole frames, so it doesn't touch rolling bands. This fits the 5 Hz wave on every row
-and divides it out. Only shots where the pulse is clear are rewritten; the rest stay as prep.py made them."""
-import concurrent.futures as cf, json, pathlib, subprocess, sys
+and divides it out. Only shots where the pulse is clear are rewritten; the rest stay as prep.py made them.
+Each answer is kept next to the shot in <work>/cache/shots, so a shot is only checked once."""
+import concurrent.futures as cf, json, os, pathlib, subprocess, sys
 import numpy as np
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -55,6 +56,27 @@ def job(i):
     return f"s{i:02d} pulse {swing:.1f}% -> {after:.2f}%"
 
 
+CACHE = HERE / "cache/shots"
+placed = json.loads((CACHE / "placed.json").read_text()) if (CACHE / "placed.json").exists() else {}
+
+
+def once(make):
+    """Keep each answer, and the fixed shot, next to the shot prep.py cached."""
+    def kept(i):
+        k = placed.get(f"s{i:02d}"); note = CACHE / f"{k}.flicker"
+        if k and note.exists():
+            return note.read_text() + " (checked before)"
+        said = make(i)
+        if k and "--dry" not in sys.argv:
+            f, made = HERE / f"montage/assets/shots/s{i:02d}.mp4", CACHE / f"{k}.mp4"
+            if not (made.exists() and f.samefile(made)):  # it was fixed: keep the fixed one
+                part = CACHE / f"{k}.fixed{i}.mp4"; os.link(f, part); part.replace(made)
+            note.write_text(said)
+        return said
+    return kept
+
+
+job = once(job)
 if HZ == 0:
     sys.exit(f"At {FPS} fps, 60 Hz lights don't pulse. Nothing to do.")
 with cf.ThreadPoolExecutor(3) as ex:
