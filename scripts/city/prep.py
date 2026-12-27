@@ -75,7 +75,7 @@ def job(i, s):
                     "-i", str(HERE / "footage" / s["src"])]
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", *src_args, "-an", "-vf", vf,
                     "-frames:v", str(round((s["duration"] + PAD) * FPS)),
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-g", "12", "-pix_fmt", "yuv420p",
+                    "-c:v", "h264_videotoolbox", "-profile:v", "high", "-q:v", "85", "-g", "12", "-pix_fmt", "yuv420p",  # the Mac's encoder chip
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
                     "-movflags", "+faststart", str(out)], capture_output=True, text=True)
     if r.returncode:

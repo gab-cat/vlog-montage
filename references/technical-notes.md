@@ -85,6 +85,9 @@ It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl
 - **Exposure offsets** (`expo.py`): the values are keyed by clip and in-point, so run it again after swapping a shot in;
   otherwise the new shot silently gets none. The offset darkens the whole frame, so check flat grey scenes by eye: an
   elevator was given 0.10 and needed 0.03.
+- **Working copies use the Mac's encoder chip** (`h264_videotoolbox -q:v 85`), not x264. A second of film takes 2.3 CPU seconds
+  instead of 13 and is closer to the graded picture (45.7 dB against 43.5), in files about 1.8 times larger. The film itself is
+  still encoded by HyperFrames at the end.
 - **Long frame lists:** tiling 114 frames in one ffmpeg `select` failed; about 75 per image works.
 - **ffprobe frame counts** can print twice ("47\n\n47"); take the first word.
 - **`signalstats`** prints nothing under `-v error`; use `-hide_banner` with `metadata=print`.
