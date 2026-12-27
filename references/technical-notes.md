@@ -71,8 +71,9 @@ It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl
 - **Matching a reference grade:** read the reference's frames in the browser with a canvas, take each colour channel's spread
   and the colour strength, and bend our footage to the same numbers. This is one `.cube`, so `edit.json` takes it as `"lut"`.
   Give each shot an `expo` offset too (below 0 brightens), so none stands out. Keep the cube fixed when swapping single shots.
-- **Quick contact sheets:** the camera's `.LRF` files are 720p copies in the same log. A sheet of 35 clips through a LUT takes
-  about 35 s from those and minutes from the 4K files.
+- **Quick contact sheets:** `python3 -I $SK/scripts/city/sheet.py <work> <scratch>/sheet --lut <NAME>` shows every clip, six frames
+  each. It reads the camera's `.LRF` files, which are 720p copies in the same log with the same frames, and keeps each clip's strip,
+  so a second sheet costs almost nothing. Copy the `.LRF` files from the card with the clips; they take a seventh of the space.
 - **Dark night footage:** `expo.py` only darkens. To lift a whole film, set `"lutPre"` to a log curve that keeps the blacks, such as
   `curves=all='0/0 0.12/0.125 0.3/0.365 0.55/0.625 0.8/0.84 1/1'` (used with Gab's Nostalgic LUT on Dec 22).
 - **Captions hidden from shot 55 on (handled):** shots use their number as z-index and the captions sat at 55, so on a
