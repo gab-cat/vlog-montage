@@ -37,6 +37,8 @@ def frames(f):
     with subprocess.Popen(["ffmpeg", "-v", "error", "-hwaccel", "videotoolbox", "-i", str(f), "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE) as p:
         while len(b := p.stdout.read(size)) == size:
             yield np.frombuffer(bytearray(b), np.uint8)
+    if p.returncode:
+        raise RuntimeError(f"ffmpeg couldn't read {f.name}")
 
 
 def rows(f):  # mean brightness of every row of every frame
