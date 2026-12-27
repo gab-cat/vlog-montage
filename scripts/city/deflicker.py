@@ -59,7 +59,8 @@ def job(i):
 
 
 if HZ == 0:
-    sys.exit(f"At {FPS} fps, 60 Hz lights don't pulse. Nothing to do.")
+    print(f"At {FPS} fps, 60 Hz lights don't pulse. Nothing to do.")
+    sys.exit()
 with cf.ThreadPoolExecutor(heavy.workers(3)) as ex:
     for r in ex.map(job, [i for i in range(1, len(edit["shots"]) + 1) if not only or i in only]):
         print(r, flush=True)
