@@ -5,6 +5,9 @@ ffmpeg's own deflicker evens out whole frames, so it doesn't touch rolling bands
 and divides it out. Only shots where the pulse is clear are rewritten; the rest stay as prep.py made them.
 Each answer is kept next to the shot in <work>/cache/shots, so a shot is only checked once."""
 import concurrent.futures as cf, json, os, pathlib, subprocess, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython, heavy  # findpython comes before numpy
 import numpy as np
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -19,7 +22,6 @@ edit = json.loads((HERE / "edit.json").read_text())
 FPS, W, H = edit["fps"], 2304, 1296
 HZ = abs(120 - FPS * round(120 / FPS))  # 120 light pulses a second, seen at this frame rate: 5 Hz at 25 fps, 0 at 30
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
 heavy.turn("deflicker")
 
 

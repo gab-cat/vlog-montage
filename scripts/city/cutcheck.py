@@ -3,7 +3,10 @@
 From edit.json: shot lengths, the longest run of same-length shots, and cuts per 10 s. With a render it also lists, per cut,
 left/right direction flips and big brightness jumps. Motion is a rough estimate from small frames: look at a flagged cut
 before changing it. Aim: no more than about 8 same-length shots in a row, except on purpose (a fast run into a drop)."""
-import collections, json, subprocess, sys
+import collections, json, pathlib, subprocess, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython  # comes before numpy
 import numpy as np
 
 if len(sys.argv) < 2:

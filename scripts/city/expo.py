@@ -4,6 +4,9 @@ Then put the offsets into the shots as "expo" (cut.py does it when expo.json exi
 An overexposed log shot comes out milky after the LUT; a pre-LUT offset (colorlevels d..1-d) pulls it down.
 Aim: the darkest 10% of the graded frame (YLOW) at about 37, offset 0.12 at most, only where YLOW > 40."""
 import json, subprocess, re, sys, pathlib, importlib.util, tempfile, concurrent.futures as cf
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython, heavy  # findpython comes before numpy
 import numpy as np
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 if not args:
@@ -12,7 +15,6 @@ HERE = pathlib.Path(args[0]).resolve()  # the work folder: edit.json, footage/, 
 SK = pathlib.Path(__file__).resolve().parents[2]  # this checkout, so a branch can be tested on its own
 spec = importlib.util.spec_from_file_location("luts", SK / "scripts/luts.py"); L = importlib.util.module_from_spec(spec); spec.loader.exec_module(L)
 e = json.loads((HERE / "edit.json").read_text())
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
 heavy.turn("expo")
 tmp = pathlib.Path(tempfile.mkdtemp())
 links = []

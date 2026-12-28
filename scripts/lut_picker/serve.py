@@ -10,6 +10,8 @@ the look, the strength, the upright.py --lut arguments and the edit.json grade.
 """
 import http.server, json, pathlib, re, struct, sys, time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython  # comes before numpy
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent

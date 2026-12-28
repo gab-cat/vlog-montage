@@ -5,6 +5,9 @@ Per talk shot, edit.json can set duckDb (how far the music drops, default music.
 starts coming back, 0.25 s ramp) and talkEnd (film time the voice stops, when the picture runs on without it).
 Writes montage/assets/audio/mix.wav (48 kHz stereo), normalised to -14 LUFS, true peak -1.5 dBTP."""
 import json, pathlib, subprocess, sys, tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython  # comes before numpy
 import numpy as np
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]

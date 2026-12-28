@@ -22,6 +22,8 @@ Applying LUTs to clips is done by upright.py --lut (baked into the H.264 copies)
 """
 import json, math, pathlib, subprocess, sys, tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python -I leaves the script folder out
+import findpython  # comes before numpy
 import numpy as np
 
 LIB = pathlib.Path(__file__).resolve().parent.parent / "assets/luts"
