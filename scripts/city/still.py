@@ -6,6 +6,9 @@ It follows about 100 patches of the picture against one frame of the shot, keeps
 movement (so cars and people are ignored), and returns the corners for ffmpeg's perspective filter on every frame.
 A slow drift costs a few percent of crop. A real pan can't be held still: leave those clips out, --scan shows them."""
 import concurrent.futures as cf, os, pathlib, subprocess, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython  # comes before numpy
 import numpy as np
 
 W, H, P, STEP = 1280, 720, 160, 80  # tracking size, patch size, patch spacing
@@ -149,7 +152,7 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     F = sorted((pathlib.Path(args[0]) / "footage").glob("*.LRF")) or sorted((pathlib.Path(args[0]) / "footage").glob("*.MP4"))
     pick = [int(x) for x in args[1].split(",")] if len(args) > 1 else range(1, len(F) + 1)
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+    import heavy
     heavy.turn("still --scan")
     with cf.ThreadPoolExecutor(heavy.workers(6)) as ex:
         for k, (f, d, r, b, n) in zip(pick, ex.map(scan, [F[k - 1] for k in pick])):

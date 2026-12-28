@@ -21,7 +21,8 @@ bash ~/.claude/skills/vlog-montage/scripts/get_luts.sh
 The script fetches the Osmo Pocket 4 D-Log, Pocket 3 D-Log M and Pocket 3 seasonal looks.
 Put your own log LUTs in `assets/luts/looks/gab/`.
 
-It needs macOS, ffmpeg, Python 3 with numpy, Node and the HyperFrames skill.
+It needs macOS, ffmpeg, Python 3 with numpy, Node and the HyperFrames skill. If `python3` turns out to be Apple's, which has no numpy,
+the scripts switch to one that has it (`scripts/findpython.py`). A new script that needs numpy should import that first.
 
 ## What's inside
 

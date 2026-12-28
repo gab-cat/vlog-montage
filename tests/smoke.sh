@@ -27,6 +27,8 @@ echo "== prep";      python3 -I "$repo/scripts/city/prep.py" "$w" | tee "$w/prep
 echo "== deflicker"; python3 -I "$repo/scripts/city/deflicker.py" "$w" | tee "$w/deflicker.txt"
 echo "== mix";       python3 -I "$repo/scripts/city/mix.py" "$w" | tee "$w/mix.txt"
 fail() { echo "FAIL: $1"; exit 1; }
+# Apple's Python has no numpy, and python3 can mean that one: the scripts have to switch by themselves.
+[ ! -x /usr/bin/python3 ] || PATH="/usr/bin:$PATH" /usr/bin/python3 -I "$repo/scripts/city/cutcheck.py" "$w/edit.json" > /dev/null || fail "cutcheck didn't switch to a Python with numpy"
 ! rg -q "FAILED|SHORT" "$w/prep.txt" || fail "a shot failed or came out short"
 for x in 1:36 2:36 3:26; do
   n=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$w/montage/assets/shots/s0${x%:*}.mp4" | head -1)

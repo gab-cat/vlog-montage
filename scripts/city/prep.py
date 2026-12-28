@@ -21,7 +21,8 @@ edit = json.loads((HERE / "edit.json").read_text())
 out_dir = HERE / "montage/assets/shots"
 out_dir.mkdir(parents=True, exist_ok=True)
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1])); import heavy  # python -I leaves the script folder out
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # python -I leaves the script folder out
+import findpython, heavy  # findpython comes before luts and still, which need numpy
 heavy.turn("prep")
 
 
