@@ -99,6 +99,56 @@ It writes each step's time, CPU seconds and peak memory to `<work>/timings.jsonl
 - **`signalstats`** prints nothing under `-v error`; use `-hide_banner` with `metadata=print`.
 - **Frame tiles:** seeking past the end of a short clip fails, so ask for times inside it.
 
+## Song film pipeline (Dec 30, 2026)
+
+This film was made with ffmpeg and small Python and Swift scripts, without HyperFrames, because it has no text. The scripts are
+kept with the film on Gab's Mac. What carried it, for the next one:
+
+- **One ungraded master.** Every shot is cut in D-Log, with its own light and warmth added, and kept as a cached file named after its settings.
+  The shots are joined without re-encoding, and the look goes on in one pass over the joined film. A change to one shot takes seconds,
+  and a new look on the whole film took 47 to 57 s at 1080p.
+- **Two looks in one pass:** `lut3d` takes `enable='between(t,a,b)'`, so stills can have their own look. Leave .01 s of room on each side.
+- **Whole pictures:** start a clip on a whole picture (`floor(second * 25 + .5)`). Starting half-way between two showed every other picture twice.
+- **Slow motion:** Apple's `VTFrameRateConversion` (VideoToolbox, macOS 15.4 or later) makes 8 pictures out of each one, at 4K too. At .375 speed
+  the film takes every third of them, which moves evenly. It is far quicker than ffmpeg's `minterpolate`.
+- **Speed curves:** work out the time of each picture from a smooth speed curve, then take the nearest interpolated picture.
+- **The camera repeats a picture now and then** (3 times in this film). Look for them in the finished film: a difference
+  to the next picture under 12% of the shot's middle value. Replace it with one interpolated from its two neighbours.
+- **Ticks:** find them by matching the song's own tick sample on every half beat, not by loudness. Ticks under singing still show.
+- **Movement:** rank clips by how far the picture shifts per second, to find grand moving shots quickly.
+
+### Brightness
+
+- Measure in lightness (0 to 100), three pictures a shot, on the graded picture. Compare each shot with the baseline shots.
+- Lower the exposure in D-Log first. Clouds get their detail back, because log keeps it. .077 of the D-Log range is one stop.
+- Lowering a whole shot leaves pale skies and sunlit faces pale and makes people dark. Pull down only the bright parts of the recording instead.
+- A much lower ceiling in the look turns skies muddy brown. Small steps are fine (white at .86 or .80 of the range).
+- A face or hand that is burnt out in the recording turns yellow when darkened. Use another clip.
+
+### Faces
+
+- **Find:** Apple's Vision finds faces and a person mask in every picture, about 33 pictures a second. Three parts side by side did
+  2,818 pictures in 17 s. This ran on a plain conversion half a stop brighter,
+  not on the graded picture, so dark faces are easier to find.
+- **Measure:** take the middle of the face box, only skin between the 35th and 85th percentile of brightness (no hair, glasses or teeth), in Lab.
+  Healthy skin in these films sits at hue 45 to 62 degrees and strength 23 to 36. In the shade the camera gave hue 0 to 30, which is pink,
+  and strength about 10, which a cool look turns grey.
+- **Correct in D-Log, before the look:** search for the tint that brings the graded skin to hue 50, and the light that brings it to
+  about 45 of 100, at most about 1 stop. Aim through the real LUTs, not by theory.
+- **Where:** light goes only inside a soft ellipse around the face, times the person mask, smoothed over time. Hair and bright
+  spots get less. The tint covers the face fully and the rest of the picture by at most a third.
+- **Leave alone:** silhouettes, and a shot with the sun in the lens. Tinting the flare turned the whole picture red.
+- **Check:** before and after side by side for every corrected shot, then consecutive pictures of the ones whose light changes most.
+  A step in light is often just the head turning.
+
+### Finishing in 4K
+
+- The drafts were 1080p. The final is cut again from the camera's 4K files with the same settings. Keep all sizes in one place, and
+  measure the face corrections on the 1080p shots so the final gets exactly the approved ones.
+- Grade it in three parts side by side and join them without re-encoding. 10-bit HEVC keeps dusk skies free of bands.
+- `deliver.sh` doesn't make the picture smaller, so a phone copy of a 4K film needs its own `scale=1280:720`. Send that copy, and
+  import the 4K file with `photos_import.js`.
+
 ## Music and speech
 
 - **Beats:** `hf audio` can lock on half a beat off, and it did in the last chorus of "What The Hell". When a song's

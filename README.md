@@ -1,11 +1,13 @@
 # vlog-montage
 
-A Claude Code skill that turns raw clips into a vlog cut to a song, in two styles:
+A Claude Code skill that turns raw clips into a vlog cut to a song, in four styles:
 - a chill 20–30 s vlog: still shots, an olive film grade, a 2.39:1 letterbox;
-- a dynamic 60 s city cut: fast cuts on the beat, a LUT look, full frame, and the song ducked when people talk to camera.
+- a dynamic 60 s city cut: fast cuts on the beat, a LUT look, full frame, and the song ducked when people talk to camera;
+- a slow nostalgic film: locked stills, a dark golden grade, word bursts;
+- a song film: a whole day cut to most of a song, with no text, slow motion on key moments and stills on the ticks.
 
-Both use gold serif story phrases left and right that swap on the cut, and end on a static title.
-The film is built with HyperFrames and saved back to Apple Photos.
+The first two use gold serif story phrases left and right that swap on the cut, and end on a static title.
+The first three are built with HyperFrames. The song film is made with ffmpeg. All are saved back to Apple Photos.
 
 `SKILL.md` is the skill itself. It holds the style rules, the working agreements and the 11-step pipeline.
 `references/` has the history behind each rule, technical gotchas and the LUT guide.

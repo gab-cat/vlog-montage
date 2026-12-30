@@ -1,17 +1,19 @@
 ---
 name: vlog-montage
-description: Turns Gab's raw clips into a finished vlog cut to a song, in one of Gab's three settled styles: a chill 20–30 s vlog (still shots, letterbox, olive grade), a dynamic 60 s city cut (fast cuts on the beat, no letterbox, a LUT look, the song ducked when people talk to camera), or a slow nostalgic film (locked stills, dark golden grade, word bursts instead of captions). The first two have gold serif story phrases left and right and a static end title. Covers everything from finding the clips in Photos or on the camera to saving the final back to Photos. Also handles D-Log footage from Gab's DJI Osmo Pocket 4 and LUTs. Use it whenever Gab shares or mentions videos or clips (attached videos or frames, "they're in my Photos", an Osmo or a folder of footage) and wants something made from them, such as a montage, vlog, edit, cinematic cut, reel, recap, highlight video, "something to post", "cut this to music" or "make this look good", even if Gab doesn't say montage or name a style.
+description: Turns Gab's raw clips into a finished vlog cut to a song, in one of Gab's settled styles: a chill 20–30 s vlog (still shots, letterbox, olive grade), a dynamic 60 s city cut (cuts on the beat, a LUT look, the song ducked when people talk), a slow nostalgic film (locked stills, dark golden grade, word bursts), or a song film (a day cut to most of a song, no text, slow motion on key moments, stills on the ticks). The first two have gold serif story phrases and a static end title. Covers everything from finding the clips in Photos or on the camera to saving the final back to Photos. Also handles D-Log footage from Gab's DJI Osmo Pocket 4 and LUTs. Use it whenever Gab shares or mentions videos or clips (attached videos or frames, "they're in my Photos", an Osmo or a folder of footage) and wants something made from them, such as a montage, vlog, edit, cinematic cut, reel, recap, highlight video, "something to post", "cut this to music" or "make this look good", even if Gab doesn't say montage or name a style.
 ---
 
 # Vlog montage, Gab's way
 
 Gab's goal is to hand over clips and get the finished video back without directing the edit.
-Everything below was settled over four videos in December 2026. Each rule is something Gab asked for or rejected,
+Everything below was settled over the videos of December 2026. Each rule is something Gab asked for or rejected,
 so apply it without asking again. Before planning a cut, read the history for the style you're making:
 - `references/festival-of-lights.md`: the chill vlog, round by round in Gab's own words, plus how Gab gives notes.
 - `references/city-vlogs-dec-2026.md`: the two dynamic city days (Dec 19 and 20), round by round, and what to do
   differently from the start.
 - `references/nostalgic-night-dec-2026.md`: the slow, dark night film (Dec 22), round by round.
+- `references/road-trip-dec-2026.md`: the song film (Dec 30), round by round: pacing toward a chorus, stills on the ticks,
+  the brightness baseline and correcting faces.
 - `references/cinematic-guide.md`: what published guides and Gab's own footage say about rhythm, joining shots, sound and
   colour, plus the filming tips for Gab. Read Part 1 before writing a city cut.
 - `references/technical-notes.md`: the gotchas, including the city cut pipeline, timing music and speech, renderer bugs,
@@ -25,6 +27,7 @@ so apply it without asking again. Before planning a cut, read the history for th
 - **Chill vlog:** when Gab says chill or vlog, or for one short event.
 - **Nostalgic film:** when Gab says nostalgic, golden lights or reminiscing. Slow locked stills of 3 to 4 s, a dark warm grade,
   no story phrases, no end title. Use the city cut pipeline and read `references/nostalgic-night-dec-2026.md` first.
+- **Song film:** when Gab names a long part of a song (a verse through the 2nd chorus) or a theme for the day. See "The song film" below.
 - If the brief doesn't say, make the city cut and say so in the first update, so Gab can switch.
 
 ## The chill vlog
@@ -104,6 +107,20 @@ Same as the chill vlog, except:
 - **Story:** the day in order, with its real places, and clips rather than photos of the same moment.
 - **Faces:** keep selfies and close-ups outside the phrase pairs. A pair covers every shot in its range.
 
+## The song film
+
+Settled on the Dec 30, 2026 road trip. The people and the colour carry it. Read `references/road-trip-dec-2026.md` first.
+
+- **Made of:** colour, straight cuts and slow motion only. No text, title, overlay, border, glow or motion graphic unless Gab asks.
+- **Theme first:** name a world for the film, with real references, then the colour follows. Show three looks on Gab's own shots.
+- **Pace:** build toward each chorus in story order at real speed. Save the two or three best shots for the chorus.
+- **Slow motion:** on key moments only, as a speed curve that eases in. Never speed people up. Never freeze a clip.
+- **Stills:** only on the ticking run before a chorus, one per tick, from one clip step by step. Plain cuts, no effect.
+- **Colour:** vivid, thick blacks, natural skin, one look on every shot.
+- **Brightness:** ask which shots set the baseline, name them back by time, bring every other shot to that level, and measure.
+- **Faces:** check skin in every shot before the first draft, and correct dark, grey or pink faces shot by shot.
+- **Clips:** use many, and leave out empty ones.
+
 ## Working with Gab
 
 - Call Gab "Gab". Give short progress updates in plain words.
@@ -113,7 +130,8 @@ Same as the chill vlog, except:
     `hf preview --background --open`, in Gab's own browser. The app's browser pane blocks the preview's player and stays blank.
     Say what changed, then render when Gab is happy with it.
   - During long steps, show something at each stage (a grade sheet, the new framings), not only a line of text.
-- Send every full draft render with SendUserFile as soon as it exists, because Gab watches on a phone.
+- Send every render with SendUserFile the moment it exists, before checking it, captioned "Not checked yet" (Gab, Dec 29, 2026).
+  Then check it and report what the check found. Gab watches on a phone.
   - Draft renders are about 15 MB.
   - Finals are 65–215 MB, and files over 30 MB don't reach the phone, so send the phone copy (`deliver.sh` keeps it under 30 MB).
 - Decide the edit yourself: clip choice, order, phrases, framing and grade. Write the phrases, and offer once to swap in Gab's own words.
@@ -189,10 +207,12 @@ Put the project in `<work>/montage` and the exported originals in `<work>/footag
 10. **Final.**
     - Run `hf render --quality high -o <work>/final.mp4 --quiet`.
     - Then run `bash $SK/scripts/deliver.sh <work>/final.mp4 <work> <slug> --photos`. It writes the full-quality copy and the phone copy, prints loudness (expect about −14 LUFS and peaks below −1 dBTP), and imports the full-quality file into Photos.
+    - A film made with ffmpeg alone, without HyperFrames, can be finished in 4K from the camera's files. See "Finishing in 4K" in
+      `references/technical-notes.md`.
     - Leave out `--photos` until the cut is final: Gab approved it, or asked for a hands-off run. Scripts can't delete items from Photos, so every import stays there. Name a later version `<slug>-v2`.
     - Send the phone copy and say it's in Photos.
-    - Gab also wants finals in the personal Google Drive, in `Videos/<YYYY-MM-DD>/` by the day that was filmed (asked Dec 21, 2026).
-      See `references/private.md` for how.
+    - Gab also wants finals in the personal Google Drive, in the layout Gab set on Dec 29, 2026.
+      See `references/private.md` for where and how.
 11. **Clean up when Gab asks.**
     - If you started a preview, stop it with `hf preview --stop`.
     - Move the job's folders (`footage`, `montage`, drafts, renders) to the Trash with `trash <path> ...`, not `rm`, so they can be restored. `/usr/bin/trash` ships with macOS.
