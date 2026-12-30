@@ -145,7 +145,12 @@ kept with the film on Gab's Mac. What carried it, for the next one:
 
 - The drafts were 1080p. The final is cut again from the camera's 4K files with the same settings. Keep all sizes in one place, and
   measure the face corrections on the 1080p shots so the final gets exactly the approved ones.
-- Grade it in three parts side by side and join them without re-encoding. 10-bit HEVC keeps dusk skies free of bands.
+- Grade it in four parts, two at a time, and join them without re-encoding. More at once doesn't fit in 16 GB beside other work.
+- **Time:** 31 minutes for 113 s of film on a busy Mac: 24 for cutting the shots, 3 for the faces, 4 for the grade. The 31
+  slow-motion shots take the longest, and full memory slowed everything. Tell Gab this before starting, and offer the 1080p version meanwhile.
+- **File:** 10-bit HEVC at 42 Mbps came to 574 MB, and Photos took it without trouble.
+- **Check:** compare it with the approved draft picture by picture at a small size. Half the pictures differed by less than .7 of 255,
+  and the largest differences were the three mended pictures.
 - `deliver.sh` doesn't make the picture smaller, so a phone copy of a 4K film needs its own `scale=1280:720`. Send that copy, and
   import the 4K file with `photos_import.js`.
 

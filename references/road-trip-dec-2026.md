@@ -69,4 +69,5 @@ It took eight rounds. Most of them came from the same few mistakes, so read "Wha
    > you should lessen the slow mos and sunsets running since it takes away the climax at the chorus, can you arrange them more intentionally and with thought process
 
    > for some scenes where the face color is weird and is dark, please do specific color correction on those scenes
-8. **Approved.** Gab asked for the full-quality version, which is cut again in 4K from the camera's files.
+8. **Approved.** Gab asked for the full-quality version, which was cut again in 4K from the camera's files
+   and saved to Photos as `dec30-the-middle.mp4`.
